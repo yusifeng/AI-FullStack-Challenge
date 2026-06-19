@@ -1,0 +1,162 @@
+# Test Evidence
+
+This file collects the command and local runtime evidence used to verify the focused AI workflow console slice.
+
+## Environment
+
+- Date: `2026-06-19`
+- Local app: `http://localhost:3000/api/console`
+- Database: local MongoDB on `127.0.0.1:27017`
+- App command: `pnpm start:legacy`
+
+## Submission Verifier
+
+Command:
+
+```bash
+pnpm run verify:submission
+```
+
+Result:
+
+```text
+✅ docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md: Found full-stack AI workflow challenge prompt.
+✅ apps/legacy-app/src/console/console.controller.ts: Found legacy full-stack console surface.
+✅ apps/legacy-app/src/analysis/analysis-contract.ts: Found customer-facing API contract mapper.
+✅ solutions/spec.md: Found spec-driven triage before code.
+✅ solutions/ai-collaboration-log.md: Found AI collaboration chronology.
+✅ solutions/decision-log.md: Found semantic, source-of-truth, and contract decisions.
+✅ solutions/release-command-log.md: Found release state and command timeline.
+✅ solutions/part1-billing-semantics.md: Found UI/API billing semantic incident report.
+✅ solutions/part2-release-interruption.md: Found interrupted UI/API rollout plan.
+✅ solutions/refactor-plan.md: Found surgical full-stack refactor plan.
+✅ solutions/scale-plan.md: Found scale and frontend degrade plan under constraints.
+✅ Spec content: Spec appears filled.
+✅ AI log entries: Found 15 timestamped AI collaboration entries; expected at least 4.
+✅ Human correction evidence: AI log must show where the human accepted, rejected, or corrected AI output.
+✅ Semantic glossary: Semantic glossary covers overloaded terms.
+✅ Release state evidence: Release log includes required state fields.
+✅ UI/API billing semantics report: Billing report appears filled.
+✅ Interrupted UI/API rollout report: Rollout report appears filled.
+✅ Surgical refactor plan: Refactor plan includes scope controls.
+✅ Scale plan: Scale plan includes required operational controls.
+```
+
+## Focused Legacy App Tests
+
+Command:
+
+```bash
+pnpm --filter legacy-app test -- --runInBand
+```
+
+Result:
+
+```text
+PASS test/bug-repro.spec.ts
+PASS test/console-html.spec.ts
+PASS test/analysis-contract.spec.ts
+
+Test Suites: 3 passed, 3 total
+Tests:       22 passed, 22 total
+Snapshots:   0 total
+```
+
+Coverage intent:
+
+- `test/bug-repro.spec.ts`: delayed preliminary refresh must not overwrite worker-owned job results.
+- `test/analysis-contract.spec.ts`: customer-facing console API contract separates official usage cost from payable prepaid debit, maps statuses, preserves retry/idempotency semantics, and avoids leaking provider/internal metadata.
+- `test/console-html.spec.ts`: `/api/console` renders the focused Tailwind shell, calls the expected API routes, shows required customer-facing labels, and avoids internal metadata labels.
+
+## Legacy App Build
+
+Command:
+
+```bash
+pnpm --filter legacy-app build
+```
+
+Result:
+
+```text
+> legacy-app@1.0.0 build
+> nest build
+```
+
+Exit status: `0`.
+
+## Local Console Smoke
+
+Commands / actions:
+
+```bash
+pnpm start:legacy
+```
+
+Then open:
+
+```text
+http://localhost:3000/api/console
+```
+
+Observed local app startup:
+
+```text
+✅ Connected to MongoDB
+🚀 LegacyApp is running on http://localhost:3000
+```
+
+Browser smoke path:
+
+1. Opened `/api/console`.
+2. Created an analysis job from the console.
+3. Loaded the created job through `GET /api/analysis/:jobId/console`.
+4. Confirmed customer-facing labels and reviewed-result section render on the page.
+
+Observed job:
+
+```text
+jobId: 70dbefed-2955-4666-ad44-2e0404c61f4d
+status: queued
+official usage cost: $100.00
+payable prepaid debit: $40.00
+source: https://example.invalid/acme-qbr.csv
+```
+
+## Console API Evidence
+
+Command:
+
+```bash
+curl -sS http://localhost:3000/api/analysis/70dbefed-2955-4666-ad44-2e0404c61f4d/console
+```
+
+Observed response:
+
+```json
+{
+  "id": "70dbefed-2955-4666-ad44-2e0404c61f4d",
+  "userId": "acme-team",
+  "sourceDataUrl": "https://example.invalid/acme-qbr.csv",
+  "status": "queued",
+  "createdAt": "2026-06-19T12:56:03.069Z",
+  "updatedAt": "2026-06-19T12:56:05.097Z",
+  "usage": {
+    "officialUsageCostCents": 10000,
+    "officialUsageCostLabel": "Official usage cost",
+    "payablePrepaidDebitCents": 4000,
+    "payablePrepaidDebitLabel": "Payable prepaid debit",
+    "prepaidMultiplier": 0.4
+  },
+  "reviewedResult": {
+    "summary": "Age range 18-24; location CA",
+    "confidence": 0.3
+  },
+  "retry": {
+    "canRetry": false,
+    "idempotencyKey": "analysis:70dbefed-2955-4666-ad44-2e0404c61f4d"
+  }
+}
+```
+
+This response demonstrates the customer-facing console contract: explicit usage labels, separate payable prepaid debit, reviewed AI result summary, and retry idempotency key.
