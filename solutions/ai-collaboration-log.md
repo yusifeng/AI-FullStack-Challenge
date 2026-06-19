@@ -28,3 +28,252 @@
 ### Remaining risks
 - ...
 ```
+
+## 2026-06-19 18:26 CST — Initial repository comparison
+
+### User prompt / intent
+Compare the current AI FullStack challenge repository with the already completed `/Users/david/Documents/github/-Senior-Backend-Challenge` submission, identify what can be reused from the completed PR, and understand differences before deciding the next implementation steps.
+
+### AI action
+Inspected the current repository structure, git state, challenge prompts, solution templates, rollout state, current console/API contract files, and the completed reference repository branch and PR-sized diff. Identified that the current challenge extends the prior backend challenge with a stronger FullStack workflow/API-console requirement, so prior written answers are reusable as a base but not sufficient as-is.
+
+### Files inspected
+- `README.md`
+- `docs/CHALLENGE_BILLING_SEMANTICS.md`
+- `docs/CHALLENGE_RELEASE_INTERRUPTION.md`
+- `docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
+- `ops/current-rollout-state.json`
+- `ops/urgent-phase2-ticket.md`
+- `scripts/verify-submission.ts`
+- `solutions/spec.md`
+- `solutions/part1-billing-semantics.md`
+- `solutions/part2-release-interruption.md`
+- `solutions/refactor-plan.md`
+- `solutions/scale-plan.md`
+- `solutions/decision-log.md`
+- `solutions/release-command-log.md`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `apps/legacy-app/src/analysis/analysis.controller.ts`
+- `apps/legacy-app/src/analysis/analysis.service.ts`
+- `apps/legacy-app/src/shared/database/database.service.ts`
+- `apps/legacy-app/test/bug-repro.spec.ts`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/*`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/analysis/analysis.service.ts`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/shared/database/database.service.ts`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/test/bug-repro.spec.ts`
+
+### Commands run
+- `pwd && rg --files -g '!*node_modules*' -g '!*.png' -g '!*.jpg' -g '!*.jpeg' -g '!*.gif' | sed -n '1,160p'`
+- `git status --short --branch && git log --oneline --decorate -n 20`
+- `pwd && git status --short --branch && git log --oneline --decorate -n 30 && rg --files -g '!*node_modules*' -g '!*.png' -g '!*.jpg' -g '!*.jpeg' -g '!*.gif' | sed -n '1,200p'`
+- `sed -n '1,240p' README.md`
+- `for f in docs/*.md ops/*.md package.json scripts/verify-submission.ts solutions/spec.md solutions/part1-billing-semantics.md solutions/part2-release-interruption.md solutions/refactor-plan.md solutions/scale-plan.md solutions/decision-log.md solutions/release-command-log.md solutions/ai-collaboration-log.md; do printf '\\n===== %s =====\\n' "$f"; sed -n '1,220p' "$f"; done`
+- `git diff --stat origin/main..HEAD && git diff --name-status origin/main..HEAD`
+- `for f in solutions/spec.md solutions/part1-billing-semantics.md solutions/part2-release-interruption.md solutions/refactor-plan.md solutions/scale-plan.md solutions/decision-log.md solutions/release-command-log.md; do printf '\\n===== %s =====\\n' "$f"; sed -n '1,260p' "$f"; done`
+- `git diff --stat origin/main..HEAD -- apps/legacy-app/src/analysis/analysis.service.ts apps/legacy-app/src/shared/database/database.service.ts apps/legacy-app/test/bug-repro.spec.ts apps/legacy-app/package.json apps/legacy-app/jest.config.js apps/legacy-app/test/tsconfig.json apps/worker-service/package.json`
+- `git diff origin/main..HEAD -- apps/legacy-app/src/analysis/analysis.service.ts apps/legacy-app/src/shared/database/database.service.ts apps/legacy-app/test/bug-repro.spec.ts apps/legacy-app/package.json apps/legacy-app/jest.config.js apps/legacy-app/test/tsconfig.json apps/worker-service/package.json`
+- `cat ops/current-rollout-state.json`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- The completed reference branch `codex/ai-release-challenge-hardening` represents the previously submitted PR content.
+- Current repository templates should not be overwritten blindly because the current challenge adds FullStack workflow and console/API contract requirements.
+- The untracked `chatgpt-response/` directory in the current repository is user-provided context and should not be changed during this inspection.
+
+### Human corrections / decisions
+- Human stated that the prior repository is a completed interview answer and should be reused where the current modified challenge overlaps, while still adapting to the current repository.
+
+### Remaining risks
+- Need inspect test/build behavior in the current repository before copying the prior code fix because current shared types and API contract files differ from the reference repository.
+- Need decide whether the current FullStack slice requires only documentation and contract tests or also UI/controller changes.
+
+## 2026-06-19 18:29 CST — Evaluate external repository-diff analysis
+
+### User prompt / intent
+Review `chatgpt-response/1.md` and judge whether its analysis of differences between the prior completed challenge repository and the current FullStack challenge repository is valuable and comprehensive enough to guide the next work.
+
+### AI action
+Read the analysis document, checked its coverage against the current repository facts already inspected, and assessed which recommendations are useful, which need caution, and what gaps remain before implementation.
+
+### Files inspected
+- `chatgpt-response/1.md`
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `sed -n '1,260p' chatgpt-response/1.md`
+- `wc -l chatgpt-response/1.md && rg -n "FullStack|console|frontend|API|contract|verify|submission|shared-types|analysis-contract|release|billing|scale|test|jest|delayed|demographics|decision-log|ai-collaboration" chatgpt-response/1.md`
+- `sed -n '260,620p' chatgpt-response/1.md`
+- `sed -n '620,980p' chatgpt-response/1.md`
+- `sed -n '980,1445p' chatgpt-response/1.md`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- The document is advisory context rather than an instruction to blindly implement every suggested change.
+- Recommendations involving GitHub citation links may have been generated from remote context, so local repository inspection remains the source of truth for implementation.
+
+### Human corrections / decisions
+- Human asked for an assessment before proceeding, so no implementation beyond this log update was performed.
+
+### Remaining risks
+- The document recommends creating `solutions/test-evidence.md`, but the current verifier does not require that file; evidence can instead be included in required solution files unless a separate evidence file is useful.
+- Some suggested UI implementation details should be adapted conservatively to the existing placeholder console rather than treated as a mandatory design.
+
+## 2026-06-19 18:32 CST — Verify restored analysis references
+
+### User prompt / intent
+User reported that the missing references in `chatgpt-response/1.md` were restored and likely point to the relevant GitHub PR and raw repository files.
+
+### AI action
+Checked the end of the document, scanned all GitHub-style references, and verified that every used `[GitHub][n]` citation has a matching reference definition.
+
+### Files inspected
+- `chatgpt-response/1.md`
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `tail -n 120 chatgpt-response/1.md`
+- `rg -n '^\\[[0-9]+\\]:|\\[GitHub\\]\\[[0-9]+\\]|contentReference|oaicite' chatgpt-response/1.md`
+- `python3 - <<'PY' ...`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- The restored links are advisory references and should still be checked against local repository files before implementing changes.
+
+### Human corrections / decisions
+- Human restored the previously missing citation definitions.
+
+### Remaining risks
+- Two non-Markdown `:contentReference[...]` placeholders remain in the document and should be replaced or removed if the file is intended to be polished reference material.
+
+## 2026-06-19 18:38 CST — Fill reusable solution documents
+
+### User prompt / intent
+User asked to first complete everything that can be completed from the prior submission and current prompt, then consider genuinely new additions later.
+
+### AI action
+Updated the required solution documents with the reusable billing semantics, release safety, source-of-truth, rollout, refactor, and scale-plan content while adapting them to the current AI FullStack workflow prompt. No production release command, ledger change, routing change, or customer-facing code change was made.
+
+### Files inspected
+- `solutions/spec.md`
+- `solutions/decision-log.md`
+- `solutions/part1-billing-semantics.md`
+- `solutions/part2-release-interruption.md`
+- `solutions/release-command-log.md`
+- `solutions/refactor-plan.md`
+- `solutions/scale-plan.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/spec.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/decision-log.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/part1-billing-semantics.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/part2-release-interruption.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/release-command-log.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/refactor-plan.md`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/scale-plan.md`
+- `scripts/verify-submission.ts`
+- `ops/current-rollout-state.json`
+- `ops/urgent-phase2-ticket.md`
+
+### Commands run
+- `for f in solutions/spec.md solutions/decision-log.md solutions/part1-billing-semantics.md solutions/part2-release-interruption.md solutions/release-command-log.md solutions/refactor-plan.md solutions/scale-plan.md; do printf '\\n===== %s =====\\n' "$f"; sed -n '1,260p' "$f"; done`
+- `sed -n '1,260p' scripts/verify-submission.ts`
+- `cat ops/current-rollout-state.json`
+- `sed -n '1,220p' ops/urgent-phase2-ticket.md`
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `git diff --stat`
+
+### Assumptions
+- Prior billing interpretation remains valid: `$100.00` is official list-price usage and `$40.00` is payable prepaid debit.
+- Prior release judgment remains valid: freeze Phase 1 and base urgent Phase 2 on stable image A.
+- New FullStack requirements should be represented in the documents before implementing new console UI or tests.
+
+### Human corrections / decisions
+- Human directed a staged approach: complete reusable/known content first, then discuss the genuinely new additions.
+- Human previously clarified that the prior completed PR should be adapted rather than redone from scratch.
+
+### Remaining risks
+- Documents now define the intended contract, but code/tests for the focused console slice and delayed preliminary result guard still need to be implemented or verified.
+- The release plan contains planned actions and smoke checks, not real production release command output.
+
+## 2026-06-19 18:39 CST — Verify filled submission documents
+
+### User prompt / intent
+Continue the staged completion by validating the documents that were filled from the prior submission and current FullStack prompt.
+
+### AI action
+Attempted to run the submission verifier, installed workspace dependencies because `tsx` was missing, reran the verifier, and confirmed all required solution files and verifier content checks pass.
+
+### Files inspected
+- `package.json`
+- `scripts/verify-submission.ts`
+- `solutions/spec.md`
+- `solutions/ai-collaboration-log.md`
+- `solutions/decision-log.md`
+- `solutions/release-command-log.md`
+- `solutions/part1-billing-semantics.md`
+- `solutions/part2-release-interruption.md`
+- `solutions/refactor-plan.md`
+- `solutions/scale-plan.md`
+
+### Commands run
+- `pnpm run verify:submission`
+- `pnpm install`
+- `pnpm run verify:submission`
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `git status --short --branch`
+
+### Assumptions
+- Installing dependencies is acceptable local setup work and does not change submission semantics because the lockfile was already up to date.
+
+### Human corrections / decisions
+- Human requested completing currently known/reusable content first before considering new additions.
+
+### Remaining risks
+- `pnpm run verify:submission` passed, but this is a lightweight content checker; it does not prove runtime UI behavior or API contract tests.
+- Next phase still needs a decision on whether to implement the focused console UI, contract tests, and delayed preliminary-result guard.
+
+## 2026-06-19 18:43 CST — Discuss commit strategy for migrated work
+
+### User prompt / intent
+User asked whether migrated work should be split into multiple commits rather than one large migration commit, and whether commit messages should indicate that the work was adapted from the prior repository.
+
+### AI action
+Recommended a staged commit plan that preserves reviewability: separate reusable documentation adaptation, backend safety migration, FullStack console contract/UI work, test evidence, and final collaboration/verification updates.
+
+### Files inspected
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- Commits should be reviewable and semantically grouped, not merely chronological dumps.
+- It is acceptable and helpful for commit bodies or PR summary to say the work adapts a prior completed challenge submission.
+
+### Human corrections / decisions
+- Human prefers not to place all migrated content into one commit.
+
+### Remaining risks
+- Actual commit boundaries may need adjustment after code changes, depending on which files must change together to keep tests passing.
+
+## 2026-06-19 18:54 CST — Align commit history with current challenge flow
+
+### User prompt / intent
+User clarified that even though prior project code and answers are being referenced, the final commit history should read like a coherent solution path for the current repository, with extra commits only when the current prompt genuinely adds extra work.
+
+### AI action
+Acknowledged the desired commit-history standard and recommended using final rebase/fixup to place adapted changes into the most relevant current-project commits rather than leaving migration-shaped or collaboration-shaped noise.
+
+### Files inspected
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- The final PR history should optimize for reviewability against this repository's prompt, not for preserving the mechanics of how the work was adapted.
+
+### Human corrections / decisions
+- Human directed that commit count and boundaries should remain similar to the prior project where appropriate, but should add, remove, or reshape commits based on current prompt differences.
+
+### Remaining risks
+- Current local commits may need to be rewritten after code work so the final history groups changes by problem-solving step rather than by the order we happened to perform the adaptation.
