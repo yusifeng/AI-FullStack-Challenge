@@ -321,3 +321,114 @@ Added the delayed preliminary demographics write-ownership guard, created Jest t
 
 ### Remaining risks
 - This fix covers delayed preliminary result overwrite, but does not yet add current-project-specific console contract tests or a wired `/api/console` UI.
+
+## 2026-06-19 19:00 CST — Plan current-only FullStack additions
+
+### User prompt / intent
+User asked for context on the remaining FullStack additions and the order in which they should be implemented.
+
+### AI action
+Separated the remaining work from the completed backend safety fix and recommended an implementation order: contract tests first, contract hardening second, console UI shell third, smoke/evidence last.
+
+### Files inspected
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- The remaining work should be driven by the current repository's FullStack prompt.
+- Commit boundaries should continue to read as a coherent current-project solution path.
+
+### Human corrections / decisions
+- Human asked to understand the remaining FullStack context before starting implementation.
+
+### Remaining risks
+- Exact UI scope still needs to stay small so it satisfies the prompt without becoming a broad frontend rewrite.
+
+## 2026-06-19 19:13 CST — Clarify API DTO boundary before contract tests
+
+### User prompt / intent
+User challenged the contract-test recommendation by checking whether the described internal-to-customer boundary corresponds to a familiar `DTO`, `Response DTO`, or API contract object pattern.
+
+### AI action
+Clarified that `AnalysisJobApiResponse` is the customer-facing response DTO / contract DTO, and `toConsoleAnalysisJob` is the mapper from internal `AnalysisJob` to that response shape. Explained that this boundary fixes billing label semantics, reviewed-result boundaries, retry/idempotency semantics, and metadata hiding.
+
+### Files inspected
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `tail -n 80 solutions/ai-collaboration-log.md`
+
+### Assumptions
+- The next FullStack tests should focus on the existing response contract boundary before the console UI consumes it.
+- The existing mapper should remain the place where internal persistence/worker fields become customer-safe API fields.
+- This clarification is conceptual only; it does not imply renaming interviewer-provided types or changing the repository's naming style to include `DTO`.
+
+### Human corrections / decisions
+- Human validated the concept by connecting it to a familiar DTO naming pattern, while clarifying this should not change interviewer-provided code names.
+
+### Remaining risks
+- The response contract boundary still needs concrete tests to prove labels, retry state, status mapping, reviewed result shaping, and metadata exclusion.
+
+## 2026-06-19 19:18 CST — Add customer-facing analysis contract tests
+
+### User prompt / intent
+User asked to start implementing the previously discussed contract tests for the current FullStack additions.
+
+### AI action
+Added `analysis-contract` tests covering official usage vs payable prepaid debit labels, safe default billing fields, status mapping, reviewed AI result shaping, retry eligibility/idempotency, and metadata leakage prevention. Hardened retry error mapping so raw provider/internal error details are replaced with customer-safe copy.
+
+### Files inspected
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `packages/shared-types/src/types.ts`
+- `apps/legacy-app/test/bug-repro.spec.ts`
+
+### Commands run
+- `sed -n '1,260p' apps/legacy-app/src/analysis/analysis-contract.ts`
+- `sed -n '1,260p' packages/shared-types/src/types.ts`
+- `git status --short --branch`
+- `find apps/legacy-app/test -maxdepth 2 -type f -print -exec sed -n '1,220p' {} \\;`
+- `pnpm --filter legacy-app test`
+- `pnpm --filter legacy-app build`
+- `pnpm test`
+- `pnpm run build`
+- `pnpm run verify:submission`
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `git diff --stat`
+
+### Assumptions
+- Customer-facing retry errors should be sanitized because provider errors may contain raw prompts, provider metadata, credentials, or routing details.
+- The existing `AnalysisJobApiResponse` naming should remain unchanged; tests validate its current contract responsibilities.
+
+### Human corrections / decisions
+- Human approved starting with contract tests after clarifying the DTO/contract boundary concept.
+
+### Remaining risks
+- Console UI still consumes placeholder/static content; the next step is wiring `/api/console` to consume the tested contract.
+
+## 2026-06-19 19:46 CST — Adjust analysis contract commit scope
+
+### User prompt / intent
+User noticed the `test: cover customer-facing analysis contract` commit also changed production contract code, and questioned whether the commit message accurately described the scope.
+
+### AI action
+Confirmed the commit included both a new contract test and a small production hardening in `analysis-contract.ts` that sanitizes `retry.lastError`. Recommended amending the commit message so it reflects both test coverage and contract hardening.
+
+### Files inspected
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `git status --short --branch`
+- `git log --oneline -n 4`
+
+### Assumptions
+- Commit messages should describe the semantic scope of a change, especially when a commit includes production code and test code together.
+
+### Human corrections / decisions
+- Human challenged the commit scope and approved adjusting the commit message to avoid misleading review history.
+
+### Remaining risks
+- Final history may still need another pass after the console UI work so commit boundaries remain coherent.

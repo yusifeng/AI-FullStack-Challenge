@@ -9,6 +9,7 @@ import type {
 const DEFAULT_OFFICIAL_USAGE_COST_CENTS = 10000;
 const DEFAULT_PAYABLE_PREPAID_DEBIT_CENTS = 4000;
 const DEFAULT_PREPAID_MULTIPLIER = 0.4;
+const CUSTOMER_SAFE_RETRY_ERROR = 'Analysis failed. Retry may be available if the failure was transient.';
 
 export function toConsoleAnalysisJob(job: AnalysisJob): AnalysisJobApiResponse {
     return {
@@ -24,7 +25,7 @@ export function toConsoleAnalysisJob(job: AnalysisJob): AnalysisJobApiResponse {
         retry: {
             canRetry: job.status === 'FAILED' || job.status === 'PARTIAL',
             idempotencyKey: `analysis:${job.jobId}`,
-            lastError: job.error,
+            lastError: toCustomerSafeError(job.error),
         },
     };
 }
@@ -76,4 +77,8 @@ function toReviewedResult(job: AnalysisJob): ReviewedAiResult {
         confidence: demographics.confidence ?? 0,
         reviewedAt: job.completedAt,
     };
+}
+
+function toCustomerSafeError(error?: string): string | undefined {
+    return error ? CUSTOMER_SAFE_RETRY_ERROR : undefined;
 }
