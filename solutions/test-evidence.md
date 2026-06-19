@@ -55,10 +55,11 @@ Result:
 ```text
 PASS test/bug-repro.spec.ts
 PASS test/console-html.spec.ts
+PASS test/analysis-controller.spec.ts
 PASS test/analysis-contract.spec.ts
 
-Test Suites: 3 passed, 3 total
-Tests:       22 passed, 22 total
+Test Suites: 4 passed, 4 total
+Tests:       27 passed, 27 total
 Snapshots:   0 total
 ```
 
@@ -66,7 +67,8 @@ Coverage intent:
 
 - `test/bug-repro.spec.ts`: delayed preliminary refresh must not overwrite worker-owned job results.
 - `test/analysis-contract.spec.ts`: customer-facing console API contract separates official usage cost from payable prepaid debit, maps statuses, preserves retry/idempotency semantics, and avoids leaking provider/internal metadata.
-- `test/console-html.spec.ts`: `/api/console` renders the focused Tailwind shell, calls the expected API routes, shows required customer-facing labels, and avoids internal metadata labels.
+- `test/analysis-controller.spec.ts`: missing console jobs return the shared customer-facing API error shape.
+- `test/console-html.spec.ts`: `/api/console` renders the focused Tailwind shell, calls the expected API routes, shows required customer-facing labels, falls back for older console API responses without retry guidance, and avoids internal metadata labels.
 
 ## Legacy App Build
 
@@ -160,3 +162,21 @@ Observed response:
 ```
 
 This response demonstrates the customer-facing console contract: explicit usage labels, separate payable prepaid debit, reviewed AI result summary, and retry idempotency key.
+
+## Console Error Contract Evidence
+
+Command:
+
+```bash
+curl -sS -o /tmp/not-found-console.json -w '%{http_code}' http://localhost:3000/api/analysis/not-a-real-job/console
+cat /tmp/not-found-console.json
+```
+
+Observed response:
+
+```text
+404
+{"code":"NOT_FOUND","message":"Analysis job not found: not-a-real-job","retryable":false}
+```
+
+This confirms the customer-facing console endpoint uses the shared `AnalysisApiErrorResponse` shape instead of Nest's default `{ message, error, statusCode }` response.

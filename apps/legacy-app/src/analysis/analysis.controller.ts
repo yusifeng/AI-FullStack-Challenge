@@ -1,7 +1,7 @@
-import { Controller, Post, Get, Body, Param, NotFoundException, Logger } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, HttpException, HttpStatus, NotFoundException, Logger } from '@nestjs/common';
 import { AnalysisService } from './analysis.service';
 import { CreateAnalysisDto } from './models/create-analysis.dto';
-import { toConsoleAnalysisJob } from './analysis-contract';
+import { toAnalysisApiErrorResponse, toConsoleAnalysisJob } from './analysis-contract';
 import type { AnalysisJob, AnalysisJobApiResponse } from '@senior-challenge/shared-types';
 
 @Controller('analysis')
@@ -41,7 +41,10 @@ export class AnalysisController {
         const job = await this.analysisService.getAnalysisById(jobId);
 
         if (!job) {
-            throw new NotFoundException(`Analysis job not found: ${jobId}`);
+            throw new HttpException(
+                toAnalysisApiErrorResponse('NOT_FOUND', `Analysis job not found: ${jobId}`, false),
+                HttpStatus.NOT_FOUND,
+            );
         }
 
         return toConsoleAnalysisJob(job);

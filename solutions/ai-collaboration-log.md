@@ -119,6 +119,68 @@ Read the analysis document, checked its coverage against the current repository 
 - The document recommends creating `solutions/test-evidence.md`, but the current verifier does not require that file; evidence can instead be included in required solution files unless a separate evidence file is useful.
 - Some suggested UI implementation details should be adapted conservatively to the existing placeholder console rather than treated as a mandatory design.
 
+## 2026-06-19 21:17 CST — Review uncommitted console/API changes
+
+### User prompt / intent
+Review the current staged, unstaged, and untracked changes and provide concise actionable feedback in Markdown.
+
+### AI action
+Inspected git status, source diffs, new tests, solution document updates, relevant challenge prompts, and API/frontend compatibility context. Ran the legacy-app Jest suite and submission verifier. Identified one actionable compatibility concern in the console rendering of the newly added retry recommendation field.
+
+### Files inspected
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `apps/legacy-app/src/analysis/analysis.controller.ts`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/src/analysis/analysis.service.ts`
+- `apps/worker-service/src/processors/analysis.processor.ts`
+- `apps/legacy-app/test/analysis-contract.spec.ts`
+- `apps/legacy-app/test/analysis-controller.spec.ts`
+- `apps/legacy-app/test/console-html.spec.ts`
+- `packages/shared-types/src/types.ts`
+- `docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
+- `docs/CHALLENGE_RELEASE_INTERRUPTION.md`
+- `solutions/decision-log.md`
+- `solutions/test-evidence.md`
+- `STYLE.md`
+- `scripts/verify-submission.ts`
+
+### Commands run
+- `git status --short`
+- `git diff --stat`
+- `git diff --cached --stat`
+- `ls -la solutions && test -f solutions/ai-collaboration-log.md && sed -n '1,120p' solutions/ai-collaboration-log.md || true`
+- `git diff -- apps/legacy-app/src/analysis/analysis-contract.ts apps/legacy-app/src/analysis/analysis.controller.ts apps/legacy-app/src/console/console.controller.ts packages/shared-types/src/types.ts`
+- `git diff -- apps/legacy-app/test/analysis-contract.spec.ts apps/legacy-app/test/console-html.spec.ts solutions/decision-log.md solutions/test-evidence.md`
+- `sed -n '1,260p' apps/legacy-app/test/analysis-controller.spec.ts`
+- `sed -n '1,260p' STYLE.md && sed -n '1,220p' scripts/verify-submission.ts && sed -n '1,220p' package.json`
+- `nl -ba apps/legacy-app/src/console/console.controller.ts | sed -n '1,380p'`
+- `nl -ba apps/legacy-app/src/analysis/analysis.controller.ts | sed -n '1,180p'`
+- `nl -ba apps/legacy-app/src/analysis/analysis-contract.ts | sed -n '1,180p'`
+- `rg -n "AnalysisJobApiResponse|retry\\.recommendation|retry:|AnalysisApiErrorResponse|DEFAULT_SOURCE_DATA_URL|dataUrl" -S apps packages docs solutions | head -n 200`
+- `nl -ba apps/legacy-app/src/analysis/analysis.service.ts | sed -n '1,160p'`
+- `nl -ba apps/worker-service/src/processors/analysis.processor.ts | sed -n '1,180p'`
+- `nl -ba packages/shared-types/src/types.ts | sed -n '1,150p'`
+- `rg -n "AnalysisJobApiResponse|toConsoleAnalysisJob|recommendation" -S --glob '!node_modules' --glob '!dist'`
+- `rg -n "setGlobalPrefix|api/analysis|Controller\\('analysis'|start:|jest|test" apps/legacy-app -S && rg --files apps/legacy-app | sed -n '1,120p'`
+- `pnpm --filter legacy-app test -- --runInBand`
+- `pnpm run verify:submission`
+- `sed -n '1,220p' docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
+- `sed -n '1,220p' docs/CHALLENGE_RELEASE_INTERRUPTION.md`
+- `sed -n '1,140p' apps/legacy-app/src/main.ts && sed -n '1,120p' apps/legacy-app/src/app.module.ts && sed -n '1,120p' apps/legacy-app/src/console/console.module.ts`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- This is a review-only request, so no source changes were made beyond the mandatory collaboration log entry.
+- Because the challenge emphasizes interrupted rollout and frontend/API compatibility, additive API fields should be rendered defensively by the console.
+- Current untracked files are user changes and should be reviewed but not altered.
+
+### Human corrections / decisions
+- Human requested review of uncommitted changes; no human correction was provided during this step.
+
+### Remaining risks
+- The review did not start the local Nest server or run browser-level UI checks.
+- The identified issue is based on rollout compatibility expectations rather than a failing unit test.
+
 ## 2026-06-19 18:32 CST — Verify restored analysis references
 
 ### User prompt / intent
@@ -532,3 +594,39 @@ Fetched the customer-facing console API contract for job `2d0510ba-ecf4-41c2-b59
   }
 }
 ```
+
+## 2026-06-19 21:12 CST — Address FullStack slice review findings
+
+### User prompt / intent
+User asked to fix the FullStack slice review findings around stale UI state, console API error shape, and retry guidance.
+
+### AI action
+Cleared stale console values when a selected job fails to load, aligned missing-job console responses with `AnalysisApiErrorResponse`, added customer-safe retry recommendation copy to the console contract/UI, and updated test evidence.
+
+### Files inspected
+- `solutions/decision-log.md`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `apps/legacy-app/src/analysis/analysis.controller.ts`
+- `packages/shared-types/src/types.ts`
+- `apps/legacy-app/test/analysis-contract.spec.ts`
+- `apps/legacy-app/test/console-html.spec.ts`
+
+### Commands run
+- `pnpm --filter legacy-app test -- --runInBand`
+- `pnpm --filter @senior-challenge/shared-types build && pnpm --filter legacy-app build`
+- `curl -sS -o /tmp/not-found-console.json -w '%{http_code}' http://localhost:3000/api/analysis/not-a-real-job/console`
+- `pnpm test`
+- `pnpm run build`
+- `pnpm run verify:submission`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- Retry guidance is customer-safe explanatory copy, not an implemented retry action.
+- Missing console jobs should use the shared API error shape, while the older internal `GET /api/analysis/:jobId` behavior remains unchanged.
+
+### Human corrections / decisions
+- Human accepted the review findings and asked to implement the fixes.
+
+### Remaining risks
+- Browser automation could not type into the job id field due to a local clipboard integration issue, so stale-state behavior is covered by HTML/unit tests and API curl evidence rather than a completed automated browser form entry.

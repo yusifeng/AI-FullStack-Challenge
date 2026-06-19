@@ -83,6 +83,7 @@ export interface AnalysisJobApiResponse {
         canRetry: boolean;
         idempotencyKey: string;
         lastError?: string;
+        recommendation: string;
     };
 }
 

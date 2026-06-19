@@ -1,6 +1,8 @@
 import type {
+    AnalysisApiErrorResponse,
     AnalysisJob,
     AnalysisJobApiResponse,
+    AnalysisStatus,
     ConsoleAnalysisStatus,
     ReviewedAiResult,
     UsageCostDisplay,
@@ -26,8 +28,18 @@ export function toConsoleAnalysisJob(job: AnalysisJob): AnalysisJobApiResponse {
             canRetry: job.status === 'FAILED' || job.status === 'PARTIAL',
             idempotencyKey: `analysis:${job.jobId}`,
             lastError: toCustomerSafeError(job.error),
+            recommendation: toRetryRecommendation(job.status),
         },
     };
+}
+
+export function toAnalysisApiErrorResponse(
+    code: AnalysisApiErrorResponse['code'],
+    message: string,
+    retryable: boolean,
+    traceId?: string,
+): AnalysisApiErrorResponse {
+    return traceId ? { code, message, retryable, traceId } : { code, message, retryable };
 }
 
 function toConsoleStatus(status: AnalysisJob['status']): ConsoleAnalysisStatus {
@@ -81,4 +93,20 @@ function toReviewedResult(job: AnalysisJob): ReviewedAiResult {
 
 function toCustomerSafeError(error?: string): string | undefined {
     return error ? CUSTOMER_SAFE_RETRY_ERROR : undefined;
+}
+
+function toRetryRecommendation(status: AnalysisStatus): string {
+    switch (status) {
+        case 'PENDING':
+        case 'PROCESSING':
+            return 'Wait for processing to finish before retrying.';
+        case 'PARTIAL':
+            return 'Retry failed segments with the same idempotency key; escalate rows that continue to fail.';
+        case 'FAILED':
+            return 'Retry only if the failure was transient; use the idempotency key to avoid duplicate debit.';
+        case 'RETRYING':
+            return 'Retry is already in progress; do not start another replay.';
+        case 'COMPLETED':
+            return 'No retry is recommended for completed analysis.';
+    }
 }

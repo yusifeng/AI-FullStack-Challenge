@@ -1,4 +1,4 @@
-import { toConsoleAnalysisJob } from '../src/analysis/analysis-contract';
+import { toAnalysisApiErrorResponse, toConsoleAnalysisJob } from '../src/analysis/analysis-contract';
 import type {
     AnalysisJob,
     AnalysisStatus,
@@ -104,6 +104,16 @@ describe('toConsoleAnalysisJob', () => {
         expect(response.retry.idempotencyKey).toBe('analysis:job-acme-1');
     });
 
+    it('provides customer-safe retry guidance for partial jobs', () => {
+        const response = toConsoleAnalysisJob(makeJob({ status: 'PARTIAL' }));
+
+        expect(response.retry).toEqual(expect.objectContaining({
+            canRetry: true,
+            idempotencyKey: 'analysis:job-acme-1',
+            recommendation: 'Retry failed segments with the same idempotency key; escalate rows that continue to fail.',
+        }));
+    });
+
     it('does not expose raw provider failure details in retry copy', () => {
         const response = toConsoleAnalysisJob(makeJob({
             status: 'FAILED',
@@ -112,6 +122,15 @@ describe('toConsoleAnalysisJob', () => {
 
         expect(response.retry.canRetry).toBe(true);
         expect(response.retry.lastError).toBe('Analysis failed. Retry may be available if the failure was transient.');
+        expect(response.retry.recommendation).toBe('Retry only if the failure was transient; use the idempotency key to avoid duplicate debit.');
         expect(JSON.stringify(response)).not.toMatch(/rawPrompt|providerMetadata|credential|routingWeight|secret/i);
+    });
+
+    it('builds the shared customer-facing API error shape', () => {
+        expect(toAnalysisApiErrorResponse('NOT_FOUND', 'Analysis job not found: missing-job', false)).toEqual({
+            code: 'NOT_FOUND',
+            message: 'Analysis job not found: missing-job',
+            retryable: false,
+        });
     });
 });

@@ -1,5 +1,8 @@
 import { Controller, Get, Header } from '@nestjs/common';
 
+const DEFAULT_SOURCE_DATA_URL = 'https://example.invalid/acme-qbr.csv';
+const DEFAULT_RETRY_RECOMMENDATION = 'Retry guidance is unavailable for this API version; use the idempotency key and current status before replaying work.';
+
 @Controller()
 export class RootConsoleController {
     @Get()
@@ -62,7 +65,7 @@ export function renderConsoleHtml(): string {
                         </label>
                         <label class="block">
                             <span class="text-sm font-medium text-slate-700">CSV source URL</span>
-                            <input id="create-data-url" name="dataUrl" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-trust focus:ring-2 focus:ring-teal-100" placeholder="https://uploads.example.com/acme-team/qbr-analysis.csv" required>
+                            <input id="create-data-url" name="dataUrl" class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-trust focus:ring-2 focus:ring-teal-100" placeholder="Optional source URL">
                         </label>
                     </div>
                     <button type="submit" class="mt-4 inline-flex items-center justify-center rounded-md bg-ink px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-ink focus:ring-offset-2">
@@ -141,6 +144,10 @@ export function renderConsoleHtml(): string {
                             <dt class="text-slate-500">Failure note</dt>
                             <dd id="retry-error" class="mt-1 font-semibold text-ink">None</dd>
                         </div>
+                        <div>
+                            <dt class="text-slate-500">Retry guidance</dt>
+                            <dd id="retry-recommendation" class="mt-1 font-semibold text-ink">Not loaded</dd>
+                        </div>
                     </dl>
                 </article>
             </section>
@@ -174,9 +181,13 @@ export function renderConsoleHtml(): string {
                 retryAvailable: document.getElementById('retry-available'),
                 retryKey: document.getElementById('retry-key'),
                 retryError: document.getElementById('retry-error'),
+                retryRecommendation: document.getElementById('retry-recommendation'),
                 result: document.getElementById('reviewed-result'),
                 confidence: document.getElementById('result-confidence')
             };
+
+            const defaultSourceDataUrl = '${DEFAULT_SOURCE_DATA_URL}';
+            const defaultRetryRecommendation = '${DEFAULT_RETRY_RECOMMENDATION}';
 
             const statusClasses = {
                 queued: 'bg-slate-100 text-slate-700',
@@ -230,6 +241,33 @@ export function renderConsoleHtml(): string {
                 elements.status.textContent = safeStatus;
             }
 
+            function resetJobDetails() {
+                setStatus('empty');
+                elements.jobId.textContent = 'Not loaded';
+                elements.updatedAt.textContent = 'Not loaded';
+                elements.source.textContent = 'Not loaded';
+                elements.officialLabel.textContent = 'Official usage cost';
+                elements.officialValue.textContent = '$0.00';
+                elements.payableLabel.textContent = 'Payable prepaid debit';
+                elements.payableValue.textContent = '$0.00';
+                elements.multiplier.textContent = '0.0';
+                elements.retryAvailable.textContent = 'Not loaded';
+                elements.retryKey.textContent = 'Not loaded';
+                elements.retryError.textContent = 'None';
+                elements.retryRecommendation.textContent = 'Not loaded';
+                elements.result.textContent = 'No reviewed AI result is available yet.';
+                elements.confidence.textContent = 'confidence 0%';
+            }
+
+            async function readErrorMessage(response, fallback) {
+                try {
+                    const error = await response.json();
+                    return error.message || fallback;
+                } catch (parseError) {
+                    return fallback;
+                }
+            }
+
             function renderJob(data) {
                 setStatus(data.status);
                 elements.jobId.textContent = data.id;
@@ -243,6 +281,7 @@ export function renderConsoleHtml(): string {
                 elements.retryAvailable.textContent = data.retry.canRetry ? 'Yes' : 'No';
                 elements.retryKey.textContent = data.retry.idempotencyKey;
                 elements.retryError.textContent = data.retry.lastError || 'None';
+                elements.retryRecommendation.textContent = data.retry.recommendation || defaultRetryRecommendation;
                 elements.result.textContent = data.reviewedResult.summary;
                 elements.confidence.textContent = 'confidence ' + Math.round((data.reviewedResult.confidence || 0) * 100) + '%';
 
@@ -261,14 +300,19 @@ export function renderConsoleHtml(): string {
                 }
 
                 setNotice('Loading analysis job...', 'loading');
-                const response = await fetch('/api/analysis/' + encodeURIComponent(jobId) + '/console');
-                if (!response.ok) {
-                    setStatus('empty');
-                    setNotice('Analysis job could not be loaded.', 'error');
-                    return;
-                }
+                try {
+                    const response = await fetch('/api/analysis/' + encodeURIComponent(jobId) + '/console');
+                    if (!response.ok) {
+                        resetJobDetails();
+                        setNotice(await readErrorMessage(response, 'Analysis job could not be loaded.'), 'error');
+                        return;
+                    }
 
-                renderJob(await response.json());
+                    renderJob(await response.json());
+                } catch (error) {
+                    resetJobDetails();
+                    setNotice('Analysis job could not be loaded.', 'error');
+                }
             }
 
             elements.loadForm.addEventListener('submit', async (event) => {
@@ -279,23 +323,27 @@ export function renderConsoleHtml(): string {
             elements.createForm.addEventListener('submit', async (event) => {
                 event.preventDefault();
                 setNotice('Creating analysis job...', 'loading');
-                const response = await fetch('/api/analysis', {
-                    method: 'POST',
-                    headers: { 'content-type': 'application/json' },
-                    body: JSON.stringify({
-                        userId: elements.createUserId.value.trim(),
-                        dataUrl: elements.createDataUrl.value.trim()
-                    })
-                });
+                try {
+                    const response = await fetch('/api/analysis', {
+                        method: 'POST',
+                        headers: { 'content-type': 'application/json' },
+                        body: JSON.stringify({
+                            userId: elements.createUserId.value.trim(),
+                            dataUrl: elements.createDataUrl.value.trim() || defaultSourceDataUrl
+                        })
+                    });
 
-                if (!response.ok) {
+                    if (!response.ok) {
+                        setNotice(await readErrorMessage(response, 'Analysis job could not be created.'), 'error');
+                        return;
+                    }
+
+                    const job = await response.json();
+                    elements.jobIdInput.value = job.jobId;
+                    await loadJob(job.jobId);
+                } catch (error) {
                     setNotice('Analysis job could not be created.', 'error');
-                    return;
                 }
-
-                const job = await response.json();
-                elements.jobIdInput.value = job.jobId;
-                await loadJob(job.jobId);
             });
         </script>
     </body>

@@ -71,3 +71,13 @@
 - Alternatives rejected: removing quick preliminary results, removing the worker pipeline, adding broad worker recovery/replay infrastructure, or using timer ordering to decide ownership.
 - Risk: A non-atomic read-then-write check could still race with the worker; status must be part of the update predicate.
 - Verification: Add or reuse a fake-timer regression test proving delayed quick refresh does not overwrite a completed result.
+
+### 2026-06-19 21:08 CST — Console error and retry guidance contract
+
+- Context: FullStack review found that failed job loads could leave stale job details on screen, and the console API had a shared error type that was not used by the customer-facing console endpoint.
+- Decision: Treat failed console loads as an empty/error UI state that must clear stale customer-visible values. Use `AnalysisApiErrorResponse` for console endpoint not-found responses. Add retry recommendation copy to the console contract so support can distinguish wait, retry, and escalation guidance without exposing raw provider details.
+- Source of truth: `AnalysisJob.status` and `AnalysisJobApiResponse.retry` for customer-facing retry guidance; `AnalysisApiErrorResponse` for console API error responses.
+- API / UI contract impact: Adds customer-safe `retry.recommendation`; keeps existing retry/idempotency fields; clears stale values when the selected job cannot be loaded.
+- Alternatives rejected: exposing raw worker failure payloads, implementing a full retry action, or leaving old job data visible after a failed lookup.
+- Risk: Retry copy can be mistaken for an executed retry if worded too strongly, so the UI should present guidance rather than a hidden side effect.
+- Verification: Contract and HTML tests should cover retry recommendation, structured not-found error shape, and stale-value clearing behavior.
