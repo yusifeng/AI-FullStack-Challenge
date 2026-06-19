@@ -1,6 +1,6 @@
 # Spec — AI Workflow FullStack Urgent Change
 
-> This spec is completed before code changes. It adapts the prior backend challenge answer to the current FullStack workflow prompt.
+> This spec was completed before customer-facing code changes and scopes the current FullStack workflow prompt.
 
 ## 1. Current-State Understanding
 

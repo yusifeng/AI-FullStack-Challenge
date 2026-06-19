@@ -30,7 +30,7 @@ This keeps UI labels, status mapping, reviewed result shaping, and retry hints i
 - Existing behavior to lock: `POST /api/analysis` still creates a pending job and publishes one `AnalysisRequested` event.
 - Existing route to lock: `GET /api/analysis/:jobId` still returns the internal job for existing consumers.
 - New behavior to prove: `GET /api/analysis/:jobId/console` returns a customer-facing DTO with explicit usage labels, reviewed AI result, and retry guidance.
-- Test file: planned `apps/legacy-app/test/analysis-contract.spec.ts`; existing delayed-overwrite regression can remain in `apps/legacy-app/test/bug-repro.spec.ts` when code changes are made.
+- Test files: `apps/legacy-app/test/analysis-contract.spec.ts` covers the console API contract, `apps/legacy-app/test/console-html.spec.ts` covers the focused UI shell, and `apps/legacy-app/test/bug-repro.spec.ts` preserves the delayed-overwrite regression.
 - Expected failure mode if behavior changes accidentally: UI/API contract regresses to one ambiguous `cost` field, maps a failed/partial job as complete, leaks raw metadata, or omits retry idempotency.
 
 ## 4. Extraction Boundary
@@ -61,14 +61,14 @@ Supporting backend safety extraction, if implemented:
 
 ## 6. Verification
 
-- Tests run: not yet run for this current repository after documentation fill.
-- UI or API evidence planned:
-  - Contract test for status mapping: `PENDING`, `PROCESSING`, `PARTIAL`, `FAILED`, `RETRYING`, `COMPLETED`.
-  - Contract test for usage labels: `Official usage cost` and `Payable prepaid debit`.
-  - Contract test for retry: failed/partial jobs can retry and expose idempotency key.
-  - Metadata test: raw prompts, provider metadata, credentials, provider balances, and routing weights are absent.
-- Command output planned:
-  - `pnpm --filter legacy-app test`
+- Tests run:
+  - `pnpm test`
   - `pnpm run build`
   - `pnpm run verify:submission`
-- Remaining risk: this plan defines the boundary; code/tests still need to be added or verified in the next phase.
+- UI and API evidence:
+  - Contract tests cover status mapping: `PENDING`, `PROCESSING`, `PARTIAL`, `FAILED`, `RETRYING`, `COMPLETED`.
+  - Contract tests cover usage labels: `Official usage cost` and `Payable prepaid debit`.
+  - Contract tests cover retry eligibility, idempotency key, guidance-only retry copy, reviewed-result status gating, and metadata leakage prevention.
+  - Console HTML tests cover the Tailwind shell, create/load routes, empty/error states, older API compatibility fallback, three-state retry availability, source reference rendering, and absence of internal metadata labels.
+  - Local command evidence is recorded in `solutions/test-evidence.md`.
+- Remaining risk: if the console grows beyond this focused challenge slice, the compatibility adapter embedded in the server-rendered HTML should be extracted into a separately testable frontend module.

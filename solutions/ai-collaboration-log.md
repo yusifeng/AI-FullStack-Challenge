@@ -5,7 +5,7 @@
 ## Entry template
 
 ```md
-## 2026-xx-xx HH:mm — Step title
+## YYYY-MM-DD HH:mm — Step title
 
 ### User prompt / intent
 ...
@@ -705,3 +705,52 @@ Refactored `normalizeConsoleJob()` into a compatibility adapter that turns raw A
 
 ### Remaining risks
 - The compatibility adapter is still embedded in the server-rendered console HTML; extracting it into a separately testable frontend module would be cleaner if the console grows beyond this challenge slice.
+
+## 2026-06-19 22:40 CST — Final submission audit
+
+### User prompt / intent
+Human asked for a complete pre-submission review: check whether commands fail, whether obvious issues remain, and whether any challenge requirements appear incomplete.
+
+### AI action
+Reviewed git status, recent commits, challenge prompts, required solution files, source code, tests, runtime console routes, and documentation consistency. Verified test/build/submission commands pass. Found and fixed stale final-answer wording in `solutions/spec.md`, stale planned-verification wording in `solutions/refactor-plan.md`, and an AI-log template heading that the verifier could count as a timestamped entry.
+
+### Files inspected
+- `README.md`
+- `docs/CHALLENGE_BILLING_SEMANTICS.md`
+- `docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
+- `docs/CHALLENGE_RELEASE_INTERRUPTION.md`
+- `ops/current-rollout-state.json`
+- `ops/urgent-phase2-ticket.md`
+- `scripts/verify-submission.ts`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `apps/legacy-app/test/analysis-contract.spec.ts`
+- `apps/legacy-app/test/console-html.spec.ts`
+- `solutions/spec.md`
+- `solutions/refactor-plan.md`
+- `solutions/test-evidence.md`
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `git status --short --branch`
+- `git log --oneline --decorate -12`
+- `rg --files | sort | sed -n '1,240p'`
+- `pnpm test`
+- `pnpm run build`
+- `pnpm run verify:submission`
+- `pnpm lint`
+- `curl -sS -o /tmp/console.html -w '%{http_code}' http://localhost:3000/api/console`
+- `curl -sS -o /tmp/console-not-found.json -w '%{http_code}' http://localhost:3000/api/analysis/not-a-real-job/console`
+- `curl -sS -o /tmp/health.txt -w '%{http_code}' http://localhost:3000/api/health`
+- `rg -n "not yet run|planned|still need|need to be added|not yet|Remaining risk|TODO|TBD|placeholder|template" solutions README.md docs apps packages scripts --glob '!dist/**'`
+- `rg -n "reference-repo|prior backend|previous|migrat|migration|旧|迁移|copy|copied|adapt" solutions README.md docs apps packages scripts --glob '!dist/**'`
+
+### Assumptions
+- `pnpm lint` is not a submission blocker because the repository defines lint scripts but does not install an `eslint` binary or config; test, build, and submission verifier are the required validation gates.
+- Release command artifacts remain plans and evidence records only; no production release action was executed from this local repository.
+
+### Human corrections / decisions
+- Human requested an explicit final audit rather than assuming the previous commit was sufficient.
+
+### Remaining risks
+- The repository lint script still fails because `eslint` is not installed/configured in the workspace; this is a pre-existing tooling gap rather than a runtime/test failure.
