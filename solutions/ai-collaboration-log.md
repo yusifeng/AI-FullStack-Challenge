@@ -432,3 +432,103 @@ Confirmed the commit included both a new contract test and a small production ha
 
 ### Remaining risks
 - Final history may still need another pass after the console UI work so commit boundaries remain coherent.
+
+## 2026-06-19 20:00 CST — Wire focused console UI shell
+
+### User prompt / intent
+User approved implementing `/api/console` as a focused UI shell, requested following `STYLE.md`, and requested Tailwind. User agreed that simple HTML should be preferred over adding a full frontend framework if the page stays small.
+
+### AI action
+Replaced the placeholder console with a Tailwind-styled server-rendered HTML shell and vanilla JavaScript. The page can create an analysis job, load an existing job through `/api/analysis/:jobId/console`, render status, official usage cost, payable prepaid debit, reviewed AI result, retry/idempotency fields, and show empty/loading/error/stale states. Added console HTML tests for Tailwind usage, route wiring, required labels, and absence of internal metadata labels. After runtime review, changed the source data URL example into a neutral placeholder so it does not imply that a real hosted CSV is required for the local smoke path.
+
+### Files inspected
+- `STYLE.md`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/package.json`
+- `apps/legacy-app/src/main.ts`
+- `docker-compose.yml`
+
+### Commands run
+- `rg --files -g 'STYLE.md' -g 'tailwind.config.*' -g 'postcss.config.*' -g 'vite.config.*' -g 'package.json'`
+- `sed -n '1,260p' STYLE.md`
+- `sed -n '1,260p' apps/legacy-app/src/console/console.controller.ts`
+- `pnpm --filter legacy-app test`
+- `pnpm --filter legacy-app build`
+- `pnpm test`
+- `pnpm run build`
+- `pnpm run verify:submission`
+- `lsof -nP -iTCP:3000 -sTCP:LISTEN`
+- `kill 30464`
+- `/opt/homebrew/opt/mongodb-community@5.0/bin/mongod --dbpath /tmp/ai-fullstack-mongo --bind_ip 127.0.0.1 --port 27017`
+- `pnpm start:legacy`
+- Browser opened `http://localhost:3000/api/console`
+- `curl -sS http://localhost:3000/api/console`
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `git status --short --branch`
+- `git diff --stat`
+
+### Assumptions
+- Tailwind CDN is appropriate for this focused challenge shell because the repository has no existing frontend build pipeline and the user asked for the simplest viable implementation.
+- The UI should remain operational and restrained rather than becoming a broad dashboard rewrite.
+- `STYLE.md` is user-provided style guidance and remains untracked unless the human explicitly wants it committed.
+
+### Human corrections / decisions
+- Human required runtime/browser review before accepting the UI commit.
+- Human questioned example source URLs; the UI now uses placeholder copy rather than implying a provided CSV or real hosted file.
+- Human decided `Customer user id` can remain because the challenge API itself requires a `userId`.
+- Human approved committing the console UI change while excluding `STYLE.md`.
+
+### Remaining risks
+- Live smoke evidence covers the local create-and-load path for a queued job. Worker-driven terminal UI states are covered by contract tests rather than a live worker run in this step.
+
+## 2026-06-19 20:34 CST — Record console API JSON evidence
+
+### User prompt / intent
+User asked to record the console API JSON for the job created through the running `/api/console` page before continuing review.
+
+### AI action
+Fetched the customer-facing console API contract for job `2d0510ba-ecf4-41c2-b592-7e8f0e8405e6` and recorded that it returns queued status, separate official usage and payable prepaid debit labels, reviewed AI result summary, and retry idempotency key.
+
+### Files inspected
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `curl -sS http://localhost:3000/api/analysis/2d0510ba-ecf4-41c2-b592-7e8f0e8405e6/console`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- This job was created from the running local console page and is valid smoke evidence for the focused user path.
+
+### Human corrections / decisions
+- Human requested recording the actual API JSON evidence before reviewing or recommitting the UI work.
+
+### Remaining risks
+- This evidence covers the queued job path only; other states remain covered by contract tests rather than a live worker-driven UI flow.
+
+### Evidence
+
+```json
+{
+  "id": "2d0510ba-ecf4-41c2-b592-7e8f0e8405e6",
+  "userId": "acme-team",
+  "sourceDataUrl": "https://uploads.example.com/acme-team/qbr-analysis.csv",
+  "status": "queued",
+  "createdAt": "2026-06-19T12:16:48.018Z",
+  "updatedAt": "2026-06-19T12:16:50.037Z",
+  "usage": {
+    "officialUsageCostCents": 10000,
+    "officialUsageCostLabel": "Official usage cost",
+    "payablePrepaidDebitCents": 4000,
+    "payablePrepaidDebitLabel": "Payable prepaid debit",
+    "prepaidMultiplier": 0.4
+  },
+  "reviewedResult": {
+    "summary": "Age range 35-44; location US",
+    "confidence": 0.3
+  },
+  "retry": {
+    "canRetry": false,
+    "idempotencyKey": "analysis:2d0510ba-ecf4-41c2-b592-7e8f0e8405e6"
+  }
+}
+```
