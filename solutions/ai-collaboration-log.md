@@ -277,3 +277,47 @@ Acknowledged the desired commit-history standard and recommended using final reb
 
 ### Remaining risks
 - Current local commits may need to be rewritten after code work so the final history groups changes by problem-solving step rather than by the order we happened to perform the adaptation.
+
+## 2026-06-19 18:58 CST — Apply delayed-refresh safety fix
+
+### User prompt / intent
+Proceed from completed reusable documents into code-related work, while keeping commits aligned to current-project problem-solving steps.
+
+### AI action
+Added the delayed preliminary demographics write-ownership guard, created Jest test setup for `legacy-app`, replaced the placeholder bug repro test with a regression test, removed the unconfigured worker test script, updated package scripts so shared types build before standalone test/build commands, and verified test/build/submission commands.
+
+### Files inspected
+- `apps/legacy-app/package.json`
+- `apps/worker-service/package.json`
+- `apps/legacy-app/src/analysis/analysis.service.ts`
+- `apps/legacy-app/src/shared/database/database.service.ts`
+- `apps/legacy-app/test/bug-repro.spec.ts`
+- `packages/shared-types/package.json`
+- `packages/shared-types/tsconfig.json`
+- `apps/legacy-app/tsconfig.json`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/analysis/analysis.service.ts`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/shared/database/database.service.ts`
+- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/test/bug-repro.spec.ts`
+
+### Commands run
+- `pnpm install`
+- `pnpm --filter @senior-challenge/shared-types build`
+- `pnpm --filter legacy-app test`
+- `pnpm --filter legacy-app build`
+- `pnpm --filter worker-service build`
+- `pnpm test`
+- `pnpm run build`
+- `pnpm run verify:submission`
+- `date '+%Y-%m-%d %H:%M %Z'`
+- `git status --short --branch`
+- `git diff --stat`
+
+### Assumptions
+- The delayed quick refresh should only update jobs that remain `PENDING`; worker-owned terminal or in-progress states must not be overwritten.
+- Building shared types before standalone package test/build commands is acceptable because `@senior-challenge/shared-types` publishes types from `dist`.
+
+### Human corrections / decisions
+- Human confirmed code-related work should proceed next, with current-project-specific additions handled afterward.
+
+### Remaining risks
+- This fix covers delayed preliminary result overwrite, but does not yet add current-project-specific console contract tests or a wired `/api/console` UI.
