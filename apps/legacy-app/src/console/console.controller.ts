@@ -1,7 +1,7 @@
 import { Controller, Get, Header } from '@nestjs/common';
 
 const DEFAULT_SOURCE_DATA_URL = 'https://example.invalid/acme-qbr.csv';
-const DEFAULT_RETRY_RECOMMENDATION = 'Retry guidance is unavailable for this API version; use the idempotency key and current status before replaying work.';
+const DEFAULT_RETRY_RECOMMENDATION = 'Retry guidance is unavailable for this API version. This console provides guidance only and does not execute retries.';
 
 @Controller()
 export class RootConsoleController {
@@ -116,15 +116,15 @@ export function renderConsoleHtml(): string {
                     <dl class="mt-5 grid gap-3 text-sm">
                         <div>
                             <dt id="official-label" class="text-slate-500">Official usage cost</dt>
-                            <dd id="official-value" class="mt-1 text-2xl font-semibold text-ink">$0.00</dd>
+                            <dd id="official-value" class="mt-1 text-2xl font-semibold text-ink">Not loaded</dd>
                         </div>
                         <div>
                             <dt id="payable-label" class="text-slate-500">Payable prepaid debit</dt>
-                            <dd id="payable-value" class="mt-1 text-2xl font-semibold text-trust">$0.00</dd>
+                            <dd id="payable-value" class="mt-1 text-2xl font-semibold text-trust">Not loaded</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Prepaid multiplier</dt>
-                            <dd id="multiplier-value" class="mt-1 font-semibold text-ink">0.0</dd>
+                            <dd id="multiplier-value" class="mt-1 font-semibold text-ink">Not loaded</dd>
                         </div>
                     </dl>
                 </article>
@@ -155,7 +155,7 @@ export function renderConsoleHtml(): string {
             <section class="rounded-lg border border-line bg-white p-5 shadow-sm" aria-labelledby="result-heading">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <h2 id="result-heading" class="text-lg font-semibold text-ink">Reviewed AI result</h2>
-                    <span id="result-confidence" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-600">confidence 0%</span>
+                    <span id="result-confidence" class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-600">confidence unavailable</span>
                 </div>
                 <p id="reviewed-result" class="mt-4 max-w-3xl text-sm leading-6 text-slate-700">No reviewed AI result is available yet.</p>
             </section>
@@ -218,6 +218,20 @@ export function renderConsoleHtml(): string {
                 }).format((Number(cents) || 0) / 100);
             }
 
+            function formatOptionalMoney(cents) {
+                return typeof cents === 'number' ? formatMoney(cents) : 'Not loaded';
+            }
+
+            function formatRetryAvailability(canRetry) {
+                if (canRetry === true) {
+                    return 'Yes';
+                }
+                if (canRetry === false) {
+                    return 'No';
+                }
+                return 'Unknown';
+            }
+
             function formatDate(value) {
                 if (!value) {
                     return 'Not available';
@@ -228,6 +242,22 @@ export function renderConsoleHtml(): string {
                 }).format(new Date(value));
             }
 
+            function formatSourceReference(value) {
+                if (!value || value === 'Not loaded') {
+                    return 'Not loaded';
+                }
+
+                try {
+                    const sourceUrl = new URL(value);
+                    const sourceParts = sourceUrl.pathname.split('/').filter(Boolean);
+                    return sourceParts[sourceParts.length - 1] || sourceUrl.hostname || 'Source reference';
+                } catch {
+                    const sourceWithoutQuery = String(value).split(/[?#]/)[0];
+                    const sourceParts = sourceWithoutQuery.split('/').filter(Boolean);
+                    return sourceParts[sourceParts.length - 1] || 'Source reference';
+                }
+            }
+
             function isStale(updatedAt) {
                 if (!updatedAt) {
                     return false;
@@ -236,9 +266,21 @@ export function renderConsoleHtml(): string {
             }
 
             function setStatus(status) {
-                const safeStatus = status || 'empty';
+                const safeStatus = normalizeStatus(status);
                 elements.status.className = 'rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide ' + (statusClasses[safeStatus] || statusClasses.empty);
                 elements.status.textContent = safeStatus;
+            }
+
+            function normalizeStatus(status) {
+                const statusMap = {
+                    PENDING: 'queued',
+                    PROCESSING: 'running',
+                    PARTIAL: 'partial',
+                    FAILED: 'failed',
+                    RETRYING: 'retrying',
+                    COMPLETED: 'complete'
+                };
+                return statusMap[status] || status || 'empty';
             }
 
             function resetJobDetails() {
@@ -247,16 +289,16 @@ export function renderConsoleHtml(): string {
                 elements.updatedAt.textContent = 'Not loaded';
                 elements.source.textContent = 'Not loaded';
                 elements.officialLabel.textContent = 'Official usage cost';
-                elements.officialValue.textContent = '$0.00';
+                elements.officialValue.textContent = 'Not loaded';
                 elements.payableLabel.textContent = 'Payable prepaid debit';
-                elements.payableValue.textContent = '$0.00';
-                elements.multiplier.textContent = '0.0';
+                elements.payableValue.textContent = 'Not loaded';
+                elements.multiplier.textContent = 'Not loaded';
                 elements.retryAvailable.textContent = 'Not loaded';
                 elements.retryKey.textContent = 'Not loaded';
                 elements.retryError.textContent = 'None';
                 elements.retryRecommendation.textContent = 'Not loaded';
                 elements.result.textContent = 'No reviewed AI result is available yet.';
-                elements.confidence.textContent = 'confidence 0%';
+                elements.confidence.textContent = 'confidence unavailable';
             }
 
             async function readErrorMessage(response, fallback) {
@@ -268,29 +310,64 @@ export function renderConsoleHtml(): string {
                 }
             }
 
-            function renderJob(data) {
-                setStatus(data.status);
-                elements.jobId.textContent = data.id;
-                elements.updatedAt.textContent = formatDate(data.updatedAt);
-                elements.source.textContent = data.sourceDataUrl;
-                elements.officialLabel.textContent = data.usage.officialUsageCostLabel;
-                elements.officialValue.textContent = formatMoney(data.usage.officialUsageCostCents);
-                elements.payableLabel.textContent = data.usage.payablePrepaidDebitLabel;
-                elements.payableValue.textContent = formatMoney(data.usage.payablePrepaidDebitCents);
-                elements.multiplier.textContent = String(data.usage.prepaidMultiplier);
-                elements.retryAvailable.textContent = data.retry.canRetry ? 'Yes' : 'No';
-                elements.retryKey.textContent = data.retry.idempotencyKey;
-                elements.retryError.textContent = data.retry.lastError || 'None';
-                elements.retryRecommendation.textContent = data.retry.recommendation || defaultRetryRecommendation;
-                elements.result.textContent = data.reviewedResult.summary;
-                elements.confidence.textContent = 'confidence ' + Math.round((data.reviewedResult.confidence || 0) * 100) + '%';
+            function normalizeConsoleJob(data) {
+                const usage = data.usage || {};
+                const reviewedResult = data.reviewedResult || {};
+                const retry = data.retry || {};
+                const updatedAt = data.updatedAt;
+                const sourceDataUrl = data.sourceDataUrl || data.dataUrl || 'Not loaded';
+                return {
+                    idText: data.id || data.jobId || 'Unknown job',
+                    status: normalizeStatus(data.status),
+                    updatedAt,
+                    updatedAtText: formatDate(updatedAt),
+                    sourceReferenceText: formatSourceReference(sourceDataUrl),
+                    usage: {
+                        officialLabelText: usage.officialUsageCostLabel || 'Official usage cost',
+                        officialValueText: formatOptionalMoney(usage.officialUsageCostCents),
+                        payableLabelText: usage.payablePrepaidDebitLabel || 'Payable prepaid debit',
+                        payableValueText: formatOptionalMoney(usage.payablePrepaidDebitCents),
+                        multiplierText: typeof usage.prepaidMultiplier === 'number' ? String(usage.prepaidMultiplier) : 'Not loaded'
+                    },
+                    reviewedResult: {
+                        summaryText: reviewedResult.summary || 'No reviewed AI result is available yet.',
+                        confidenceText: typeof reviewedResult.confidence === 'number'
+                            ? 'confidence ' + Math.round(reviewedResult.confidence * 100) + '%'
+                            : 'confidence unavailable'
+                    },
+                    retry: {
+                        availabilityText: formatRetryAvailability(retry.canRetry),
+                        idempotencyKeyText: retry.idempotencyKey || 'Not available',
+                        lastErrorText: retry.lastError || 'None',
+                        recommendationText: retry.recommendation || defaultRetryRecommendation
+                    }
+                };
+            }
 
-                if (isStale(data.updatedAt)) {
-                    setNotice('Progress may be stale. Last update: ' + formatDate(data.updatedAt), 'warning');
+            function renderJob(data) {
+                const job = normalizeConsoleJob(data);
+                setStatus(job.status);
+                elements.jobId.textContent = job.idText;
+                elements.updatedAt.textContent = job.updatedAtText;
+                elements.source.textContent = job.sourceReferenceText;
+                elements.officialLabel.textContent = job.usage.officialLabelText;
+                elements.officialValue.textContent = job.usage.officialValueText;
+                elements.payableLabel.textContent = job.usage.payableLabelText;
+                elements.payableValue.textContent = job.usage.payableValueText;
+                elements.multiplier.textContent = job.usage.multiplierText;
+                elements.retryAvailable.textContent = job.retry.availabilityText;
+                elements.retryKey.textContent = job.retry.idempotencyKeyText;
+                elements.retryError.textContent = job.retry.lastErrorText;
+                elements.retryRecommendation.textContent = job.retry.recommendationText;
+                elements.result.textContent = job.reviewedResult.summaryText;
+                elements.confidence.textContent = job.reviewedResult.confidenceText;
+
+                if (isStale(job.updatedAt)) {
+                    setNotice('Progress may be stale. Last update: ' + formatDate(job.updatedAt), 'warning');
                     return;
                 }
 
-                setNotice('Loaded job ' + data.id + '.', 'success');
+                setNotice('Loaded job ' + job.idText + '.', 'success');
             }
 
             async function loadJob(jobId) {

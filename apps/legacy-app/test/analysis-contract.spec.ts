@@ -77,6 +77,23 @@ describe('toConsoleAnalysisJob', () => {
         expect(JSON.stringify(response)).not.toMatch(/rawPrompt|providerMetadata|providerBalance|routingWeight|credential/i);
     });
 
+    it('does not expose preliminary demographics as a reviewed result for queued jobs', () => {
+        const response = toConsoleAnalysisJob(makeJob({
+            status: 'PENDING',
+            demographics: {
+                ageRange: '18-24',
+                location: 'CA',
+                confidence: 0.3,
+            },
+            completedAt: undefined,
+        }));
+
+        expect(response.reviewedResult).toEqual({
+            summary: 'No reviewed AI result is available yet.',
+            confidence: 0,
+        });
+    });
+
     it('returns a safe reviewed-result placeholder when no reviewed result is available', () => {
         const response = toConsoleAnalysisJob(makeJob({
             status: 'PENDING',
@@ -88,6 +105,20 @@ describe('toConsoleAnalysisJob', () => {
             summary: 'No reviewed AI result is available yet.',
             confidence: 0,
         });
+    });
+
+    it('normalizes string interests before rendering customer-facing reviewed results', () => {
+        const response = toConsoleAnalysisJob(makeJob({
+            demographics: {
+                ageRange: '35-44',
+                location: 'US',
+                interests: 'lifestyle, food' as unknown as string[],
+                confidence: 0.7,
+            },
+        }));
+
+        expect(response.reviewedResult.summary).toBe('Age range 35-44; location US; interests lifestyle, food');
+        expect(response.reviewedResult.confidence).toBe(0.7);
     });
 
     it.each<readonly [AnalysisStatus, boolean]>([
@@ -110,7 +141,7 @@ describe('toConsoleAnalysisJob', () => {
         expect(response.retry).toEqual(expect.objectContaining({
             canRetry: true,
             idempotencyKey: 'analysis:job-acme-1',
-            recommendation: 'Retry failed segments with the same idempotency key; escalate rows that continue to fail.',
+            recommendation: 'Retry failed segments with the same idempotency key; escalate rows that continue to fail. Guidance only; no retry is executed from this console.',
         }));
     });
 
@@ -122,7 +153,7 @@ describe('toConsoleAnalysisJob', () => {
 
         expect(response.retry.canRetry).toBe(true);
         expect(response.retry.lastError).toBe('Analysis failed. Retry may be available if the failure was transient.');
-        expect(response.retry.recommendation).toBe('Retry only if the failure was transient; use the idempotency key to avoid duplicate debit.');
+        expect(response.retry.recommendation).toBe('Retry only if the failure was transient; use the idempotency key to avoid duplicate debit. Guidance only; no retry is executed from this console.');
         expect(JSON.stringify(response)).not.toMatch(/rawPrompt|providerMetadata|credential|routingWeight|secret/i);
     });
 

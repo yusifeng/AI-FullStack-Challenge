@@ -70,12 +70,12 @@ Customer prepaid package multiplier
 
 ## 4. Backend / API Contract
 
-- Create or replay job request: `POST /api/analysis` accepts `{ "userId": string, "dataUrl": string }`; replay must use an idempotency key such as `analysis:{jobId}` before any retry can become customer-facing.
+- Create or replay job request: `POST /api/analysis` accepts `{ "userId": string, "dataUrl": string }`; this slice exposes retry guidance only, and any future replay action must use an idempotency key such as `analysis:{jobId}` before it can become customer-facing.
 - Job status response: `GET /api/analysis/:jobId` returns the internal `AnalysisJob` for backend compatibility.
 - Reviewed result response: `GET /api/analysis/:jobId/console` returns `reviewedResult.summary`, `reviewedResult.confidence`, and optional `reviewedAt` from the customer-facing contract.
 - Usage/cost display response: return `usage.officialUsageCostCents`, `usage.officialUsageCostLabel`, `usage.payablePrepaidDebitCents`, `usage.payablePrepaidDebitLabel`, and `usage.prepaidMultiplier`.
 - Error response: use a customer-safe shape with `code`, `message`, `retryable`, and optional `traceId`; do not send raw provider payloads.
-- Idempotency / replay protection: retries use a deterministic job-scoped key; failed or partial retry must not create a second ledger debit.
+- Idempotency / replay protection: the console displays the deterministic job-scoped key; failed or partial replay, if implemented later, must not create a second ledger debit.
 - Compatibility expectations: additive API fields are safer for old UI; patched UI should not be deployed ahead of the patched API unless it has fallback rendering for missing label/result fields.
 
 ## 5. Root-Cause Hypotheses Before Code

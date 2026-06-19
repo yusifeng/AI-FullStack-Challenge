@@ -70,6 +70,13 @@ function toUsageCostDisplay(job: AnalysisJob): UsageCostDisplay {
 }
 
 function toReviewedResult(job: AnalysisJob): ReviewedAiResult {
+    if (job.status !== 'COMPLETED' && job.status !== 'PARTIAL') {
+        return {
+            summary: 'No reviewed AI result is available yet.',
+            confidence: 0,
+        };
+    }
+
     const demographics = job.demographics;
     if (!demographics) {
         return {
@@ -78,14 +85,16 @@ function toReviewedResult(job: AnalysisJob): ReviewedAiResult {
         };
     }
 
+    const interests = toInterestList((demographics as { interests?: unknown }).interests);
     const segments = [
         demographics.ageRange ? `Age range ${demographics.ageRange}` : undefined,
         demographics.location ? `location ${demographics.location}` : undefined,
-        demographics.interests?.length ? `interests ${demographics.interests.join(', ')}` : undefined,
+        interests.length > 0 ? `interests ${interests.join(', ')}` : undefined,
     ].filter((segment): segment is string => Boolean(segment));
 
+    const summary = segments.length > 0 ? segments.join('; ') : 'Reviewed audience insight is available.';
     return {
-        summary: segments.length > 0 ? segments.join('; ') : 'Reviewed audience insight is available.',
+        summary: job.status === 'PARTIAL' ? `Partial reviewed insight: ${summary}` : summary,
         confidence: demographics.confidence ?? 0,
         reviewedAt: job.completedAt,
     };
@@ -99,14 +108,29 @@ function toRetryRecommendation(status: AnalysisStatus): string {
     switch (status) {
         case 'PENDING':
         case 'PROCESSING':
-            return 'Wait for processing to finish before retrying.';
+            return 'Wait for processing to finish before retrying. Guidance only; no retry is executed from this console.';
         case 'PARTIAL':
-            return 'Retry failed segments with the same idempotency key; escalate rows that continue to fail.';
+            return 'Retry failed segments with the same idempotency key; escalate rows that continue to fail. Guidance only; no retry is executed from this console.';
         case 'FAILED':
-            return 'Retry only if the failure was transient; use the idempotency key to avoid duplicate debit.';
+            return 'Retry only if the failure was transient; use the idempotency key to avoid duplicate debit. Guidance only; no retry is executed from this console.';
         case 'RETRYING':
-            return 'Retry is already in progress; do not start another replay.';
+            return 'Retry is already in progress; do not start another replay. Guidance only; no retry is executed from this console.';
         case 'COMPLETED':
-            return 'No retry is recommended for completed analysis.';
+            return 'No retry is recommended for completed analysis. Guidance only; no retry is executed from this console.';
     }
+}
+
+function toInterestList(value: unknown): string[] {
+    if (Array.isArray(value)) {
+        return value.filter((interest): interest is string => typeof interest === 'string' && interest.trim().length > 0);
+    }
+
+    if (typeof value === 'string') {
+        return value
+            .split(',')
+            .map((interest) => interest.trim())
+            .filter((interest) => interest.length > 0);
+    }
+
+    return [];
 }

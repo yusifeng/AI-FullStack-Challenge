@@ -118,7 +118,7 @@ Compatibility expectation for older frontend/backend versions:
 - Layer to change: API DTO/contract mapper and dashboard/console label rendering.
 - Layers explicitly not changed: raw usage, official reporting, wallet ledger writes, provider balances, provider credentials, provider settlement, routing/load-balancing weights.
 - Historical data treatment: do not rewrite ledger entries. Relabel/re-render derived dashboard history if needed.
-- Idempotency risk: do not add another debit path; retry/replay must use job-scoped idempotency and preserve ledger entry count.
+- Idempotency risk: do not add another debit path; this console slice shows retry guidance only, and any future retry/replay must use job-scoped idempotency and preserve ledger entry count.
 - Customer-facing wording risk: avoid unqualified `Total usage cost` and `actual cost`; prefer explicit official/payable labels.
 - Accessibility risk: status and cost changes must be text-visible and screen-reader readable, not only color-coded.
 

@@ -75,9 +75,29 @@
 ### 2026-06-19 21:08 CST — Console error and retry guidance contract
 
 - Context: FullStack review found that failed job loads could leave stale job details on screen, and the console API had a shared error type that was not used by the customer-facing console endpoint.
-- Decision: Treat failed console loads as an empty/error UI state that must clear stale customer-visible values. Use `AnalysisApiErrorResponse` for console endpoint not-found responses. Add retry recommendation copy to the console contract so support can distinguish wait, retry, and escalation guidance without exposing raw provider details.
+- Decision: Treat failed console loads as an empty/error UI state that must clear stale customer-visible values. Use `AnalysisApiErrorResponse` for console endpoint not-found responses. Add retry recommendation copy to the console contract so support can distinguish wait, retry, and escalation guidance without exposing raw provider details. Treat retry copy as guidance only; this console slice does not execute retries.
 - Source of truth: `AnalysisJob.status` and `AnalysisJobApiResponse.retry` for customer-facing retry guidance; `AnalysisApiErrorResponse` for console API error responses.
-- API / UI contract impact: Adds customer-safe `retry.recommendation`; keeps existing retry/idempotency fields; clears stale values when the selected job cannot be loaded.
+- API / UI contract impact: Adds customer-safe `retry.recommendation`; keeps existing retry/idempotency fields; clears stale values when the selected job cannot be loaded; renders safe fallbacks if an older API version omits nested `usage`, `reviewedResult`, or `retry` fields; shows source data as a reference instead of expanding the full URL in the UI.
 - Alternatives rejected: exposing raw worker failure payloads, implementing a full retry action, or leaving old job data visible after a failed lookup.
 - Risk: Retry copy can be mistaken for an executed retry if worded too strongly, so the UI should present guidance rather than a hidden side effect.
-- Verification: Contract and HTML tests should cover retry recommendation, structured not-found error shape, and stale-value clearing behavior.
+- Verification: Contract and HTML tests should cover retry recommendation, structured not-found error shape, stale-value clearing behavior, and older API fallback rendering. Other legacy validation/provider failure paths remain outside this focused console-detail hardening unless the product scope expands.
+
+### 2026-06-19 21:33 CST — Reviewed result state gating
+
+- Context: FullStack review identified that preliminary quick demographics on a queued job could be rendered as `Reviewed AI result`.
+- Decision: Only `COMPLETED` and explicitly `PARTIAL` jobs may convert demographics into a customer-facing reviewed-result summary. `PENDING`, `PROCESSING`, `RETRYING`, and `FAILED` jobs must show the safe placeholder.
+- Source of truth: `AnalysisJob.status` gates whether demographics can be treated as customer-visible reviewed insight.
+- API / UI contract impact: Queued jobs can still show status, usage labels, and retry guidance, but must not show preliminary demographics as reviewed insight.
+- Alternatives rejected: trusting any `demographics` object as reviewed, or exposing quick preliminary demographics with only UI copy.
+- Risk: Treating preliminary demographics as reviewed output would break the challenge's customer-safe AI result boundary.
+- Verification: Contract tests should cover `PENDING + demographics` and provider-variant interests normalization.
+
+### 2026-06-19 22:12 CST — Console compatibility view model
+
+- Context: Multiple review passes found the same class of frontend/backend mismatch risk: new console UI code may run against an older API response during canary, rollback, or independently deployed assets.
+- Decision: Treat `normalizeConsoleJob()` as the console compatibility adapter from raw API response to stable UI view model, not as scattered per-field fallback logic. The rendering layer should consume text-ready fields such as retry availability, source reference, cost labels, and result confidence.
+- Source of truth: The newest `AnalysisJobApiResponse` remains the preferred contract; missing fields from older responses represent unknown data, not negative business facts.
+- API / UI contract impact: Missing `retry.canRetry` now renders as `Unknown` instead of `No`; explicit `true` and `false` from the API still render as `Yes` and `No`.
+- Alternatives rejected: inferring retry availability from status alone, or continuing to coerce missing booleans with `Boolean(...)`.
+- Risk: Inferring `Yes` without an idempotency key could overpromise retry safety; rendering `Unknown` is safer for customer support during version mismatch.
+- Verification: HTML tests should assert the adapter and three-state retry availability behavior remain present.

@@ -32,7 +32,7 @@ Result:
 ✅ solutions/refactor-plan.md: Found surgical full-stack refactor plan.
 ✅ solutions/scale-plan.md: Found scale and frontend degrade plan under constraints.
 ✅ Spec content: Spec appears filled.
-✅ AI log entries: Found 15 timestamped AI collaboration entries; expected at least 4.
+✅ AI log entries: Found 19 timestamped AI collaboration entries; expected at least 4.
 ✅ Human correction evidence: AI log must show where the human accepted, rejected, or corrected AI output.
 ✅ Semantic glossary: Semantic glossary covers overloaded terms.
 ✅ Release state evidence: Release log includes required state fields.
@@ -59,16 +59,16 @@ PASS test/analysis-controller.spec.ts
 PASS test/analysis-contract.spec.ts
 
 Test Suites: 4 passed, 4 total
-Tests:       27 passed, 27 total
+Tests:       29 passed, 29 total
 Snapshots:   0 total
 ```
 
 Coverage intent:
 
 - `test/bug-repro.spec.ts`: delayed preliminary refresh must not overwrite worker-owned job results.
-- `test/analysis-contract.spec.ts`: customer-facing console API contract separates official usage cost from payable prepaid debit, maps statuses, preserves retry/idempotency semantics, and avoids leaking provider/internal metadata.
+- `test/analysis-contract.spec.ts`: customer-facing console API contract separates official usage cost from payable prepaid debit, maps statuses, gates reviewed results by job status, preserves retry/idempotency semantics, normalizes provider-variant interests, and avoids leaking provider/internal metadata.
 - `test/analysis-controller.spec.ts`: missing console jobs return the shared customer-facing API error shape.
-- `test/console-html.spec.ts`: `/api/console` renders the focused Tailwind shell, calls the expected API routes, shows required customer-facing labels, falls back for older console API responses without retry guidance, and avoids internal metadata labels.
+- `test/console-html.spec.ts`: `/api/console` renders the focused Tailwind shell, calls the expected API routes, shows required customer-facing labels, adapts older console API responses into a stable UI view model with unknown retry availability, and avoids internal metadata labels.
 
 ## Legacy App Build
 
@@ -113,16 +113,16 @@ Browser smoke path:
 1. Opened `/api/console`.
 2. Created an analysis job from the console.
 3. Loaded the created job through `GET /api/analysis/:jobId/console`.
-4. Confirmed customer-facing labels and reviewed-result section render on the page.
+4. Confirmed customer-facing labels and reviewed-result section render safe placeholder text while the job is queued.
 
 Observed job:
 
 ```text
-jobId: 70dbefed-2955-4666-ad44-2e0404c61f4d
+jobId: ec487198-54d5-4d89-ae76-374d08859bc1
 status: queued
 official usage cost: $100.00
 payable prepaid debit: $40.00
-source: https://example.invalid/acme-qbr.csv
+source reference: acme-qbr.csv
 ```
 
 ## Console API Evidence
@@ -130,19 +130,19 @@ source: https://example.invalid/acme-qbr.csv
 Command:
 
 ```bash
-curl -sS http://localhost:3000/api/analysis/70dbefed-2955-4666-ad44-2e0404c61f4d/console
+curl -sS http://localhost:3000/api/analysis/ec487198-54d5-4d89-ae76-374d08859bc1/console
 ```
 
 Observed response:
 
 ```json
 {
-  "id": "70dbefed-2955-4666-ad44-2e0404c61f4d",
+  "id": "ec487198-54d5-4d89-ae76-374d08859bc1",
   "userId": "acme-team",
   "sourceDataUrl": "https://example.invalid/acme-qbr.csv",
   "status": "queued",
-  "createdAt": "2026-06-19T12:56:03.069Z",
-  "updatedAt": "2026-06-19T12:56:05.097Z",
+  "createdAt": "2026-06-19T14:00:02.109Z",
+  "updatedAt": "2026-06-19T14:00:04.141Z",
   "usage": {
     "officialUsageCostCents": 10000,
     "officialUsageCostLabel": "Official usage cost",
@@ -151,17 +151,18 @@ Observed response:
     "prepaidMultiplier": 0.4
   },
   "reviewedResult": {
-    "summary": "Age range 18-24; location CA",
-    "confidence": 0.3
+    "summary": "No reviewed AI result is available yet.",
+    "confidence": 0
   },
   "retry": {
     "canRetry": false,
-    "idempotencyKey": "analysis:70dbefed-2955-4666-ad44-2e0404c61f4d"
+    "idempotencyKey": "analysis:ec487198-54d5-4d89-ae76-374d08859bc1",
+    "recommendation": "Wait for processing to finish before retrying. Guidance only; no retry is executed from this console."
   }
 }
 ```
 
-This response demonstrates the customer-facing console contract: explicit usage labels, separate payable prepaid debit, reviewed AI result summary, and retry idempotency key.
+This response demonstrates the customer-facing console contract: explicit usage labels, separate payable prepaid debit, safe reviewed-result placeholder while queued, retry idempotency key, and guidance-only retry copy. The API keeps `sourceDataUrl`; the UI renders it as a source reference rather than exposing the full URL.
 
 ## Console Error Contract Evidence
 

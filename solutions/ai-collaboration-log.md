@@ -32,7 +32,7 @@
 ## 2026-06-19 18:26 CST — Initial repository comparison
 
 ### User prompt / intent
-Compare the current AI FullStack challenge repository with the already completed `/Users/david/Documents/github/-Senior-Backend-Challenge` submission, identify what can be reused from the completed PR, and understand differences before deciding the next implementation steps.
+Compare the current AI FullStack challenge repository with the already completed `<reference-repo>` submission, identify what can be reused from the completed PR, and understand differences before deciding the next implementation steps.
 
 ### AI action
 Inspected the current repository structure, git state, challenge prompts, solution templates, rollout state, current console/API contract files, and the completed reference repository branch and PR-sized diff. Identified that the current challenge extends the prior backend challenge with a stronger FullStack workflow/API-console requirement, so prior written answers are reusable as a base but not sufficient as-is.
@@ -58,10 +58,10 @@ Inspected the current repository structure, git state, challenge prompts, soluti
 - `apps/legacy-app/src/analysis/analysis.service.ts`
 - `apps/legacy-app/src/shared/database/database.service.ts`
 - `apps/legacy-app/test/bug-repro.spec.ts`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/*`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/analysis/analysis.service.ts`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/shared/database/database.service.ts`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/test/bug-repro.spec.ts`
+- `<reference-repo>/solutions/*`
+- `<reference-repo>/apps/legacy-app/src/analysis/analysis.service.ts`
+- `<reference-repo>/apps/legacy-app/src/shared/database/database.service.ts`
+- `<reference-repo>/apps/legacy-app/test/bug-repro.spec.ts`
 
 ### Commands run
 - `pwd && rg --files -g '!*node_modules*' -g '!*.png' -g '!*.jpg' -g '!*.jpeg' -g '!*.gif' | sed -n '1,160p'`
@@ -119,68 +119,6 @@ Read the analysis document, checked its coverage against the current repository 
 - The document recommends creating `solutions/test-evidence.md`, but the current verifier does not require that file; evidence can instead be included in required solution files unless a separate evidence file is useful.
 - Some suggested UI implementation details should be adapted conservatively to the existing placeholder console rather than treated as a mandatory design.
 
-## 2026-06-19 21:17 CST — Review uncommitted console/API changes
-
-### User prompt / intent
-Review the current staged, unstaged, and untracked changes and provide concise actionable feedback in Markdown.
-
-### AI action
-Inspected git status, source diffs, new tests, solution document updates, relevant challenge prompts, and API/frontend compatibility context. Ran the legacy-app Jest suite and submission verifier. Identified one actionable compatibility concern in the console rendering of the newly added retry recommendation field.
-
-### Files inspected
-- `apps/legacy-app/src/analysis/analysis-contract.ts`
-- `apps/legacy-app/src/analysis/analysis.controller.ts`
-- `apps/legacy-app/src/console/console.controller.ts`
-- `apps/legacy-app/src/analysis/analysis.service.ts`
-- `apps/worker-service/src/processors/analysis.processor.ts`
-- `apps/legacy-app/test/analysis-contract.spec.ts`
-- `apps/legacy-app/test/analysis-controller.spec.ts`
-- `apps/legacy-app/test/console-html.spec.ts`
-- `packages/shared-types/src/types.ts`
-- `docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
-- `docs/CHALLENGE_RELEASE_INTERRUPTION.md`
-- `solutions/decision-log.md`
-- `solutions/test-evidence.md`
-- `STYLE.md`
-- `scripts/verify-submission.ts`
-
-### Commands run
-- `git status --short`
-- `git diff --stat`
-- `git diff --cached --stat`
-- `ls -la solutions && test -f solutions/ai-collaboration-log.md && sed -n '1,120p' solutions/ai-collaboration-log.md || true`
-- `git diff -- apps/legacy-app/src/analysis/analysis-contract.ts apps/legacy-app/src/analysis/analysis.controller.ts apps/legacy-app/src/console/console.controller.ts packages/shared-types/src/types.ts`
-- `git diff -- apps/legacy-app/test/analysis-contract.spec.ts apps/legacy-app/test/console-html.spec.ts solutions/decision-log.md solutions/test-evidence.md`
-- `sed -n '1,260p' apps/legacy-app/test/analysis-controller.spec.ts`
-- `sed -n '1,260p' STYLE.md && sed -n '1,220p' scripts/verify-submission.ts && sed -n '1,220p' package.json`
-- `nl -ba apps/legacy-app/src/console/console.controller.ts | sed -n '1,380p'`
-- `nl -ba apps/legacy-app/src/analysis/analysis.controller.ts | sed -n '1,180p'`
-- `nl -ba apps/legacy-app/src/analysis/analysis-contract.ts | sed -n '1,180p'`
-- `rg -n "AnalysisJobApiResponse|retry\\.recommendation|retry:|AnalysisApiErrorResponse|DEFAULT_SOURCE_DATA_URL|dataUrl" -S apps packages docs solutions | head -n 200`
-- `nl -ba apps/legacy-app/src/analysis/analysis.service.ts | sed -n '1,160p'`
-- `nl -ba apps/worker-service/src/processors/analysis.processor.ts | sed -n '1,180p'`
-- `nl -ba packages/shared-types/src/types.ts | sed -n '1,150p'`
-- `rg -n "AnalysisJobApiResponse|toConsoleAnalysisJob|recommendation" -S --glob '!node_modules' --glob '!dist'`
-- `rg -n "setGlobalPrefix|api/analysis|Controller\\('analysis'|start:|jest|test" apps/legacy-app -S && rg --files apps/legacy-app | sed -n '1,120p'`
-- `pnpm --filter legacy-app test -- --runInBand`
-- `pnpm run verify:submission`
-- `sed -n '1,220p' docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
-- `sed -n '1,220p' docs/CHALLENGE_RELEASE_INTERRUPTION.md`
-- `sed -n '1,140p' apps/legacy-app/src/main.ts && sed -n '1,120p' apps/legacy-app/src/app.module.ts && sed -n '1,120p' apps/legacy-app/src/console/console.module.ts`
-- `date '+%Y-%m-%d %H:%M %Z'`
-
-### Assumptions
-- This is a review-only request, so no source changes were made beyond the mandatory collaboration log entry.
-- Because the challenge emphasizes interrupted rollout and frontend/API compatibility, additive API fields should be rendered defensively by the console.
-- Current untracked files are user changes and should be reviewed but not altered.
-
-### Human corrections / decisions
-- Human requested review of uncommitted changes; no human correction was provided during this step.
-
-### Remaining risks
-- The review did not start the local Nest server or run browser-level UI checks.
-- The identified issue is based on rollout compatibility expectations rather than a failing unit test.
-
 ## 2026-06-19 18:32 CST — Verify restored analysis references
 
 ### User prompt / intent
@@ -224,13 +162,13 @@ Updated the required solution documents with the reusable billing semantics, rel
 - `solutions/release-command-log.md`
 - `solutions/refactor-plan.md`
 - `solutions/scale-plan.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/spec.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/decision-log.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/part1-billing-semantics.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/part2-release-interruption.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/release-command-log.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/refactor-plan.md`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/solutions/scale-plan.md`
+- `<reference-repo>/solutions/spec.md`
+- `<reference-repo>/solutions/decision-log.md`
+- `<reference-repo>/solutions/part1-billing-semantics.md`
+- `<reference-repo>/solutions/part2-release-interruption.md`
+- `<reference-repo>/solutions/release-command-log.md`
+- `<reference-repo>/solutions/refactor-plan.md`
+- `<reference-repo>/solutions/scale-plan.md`
 - `scripts/verify-submission.ts`
 - `ops/current-rollout-state.json`
 - `ops/urgent-phase2-ticket.md`
@@ -357,9 +295,9 @@ Added the delayed preliminary demographics write-ownership guard, created Jest t
 - `packages/shared-types/package.json`
 - `packages/shared-types/tsconfig.json`
 - `apps/legacy-app/tsconfig.json`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/analysis/analysis.service.ts`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/src/shared/database/database.service.ts`
-- `/Users/david/Documents/github/-Senior-Backend-Challenge/apps/legacy-app/test/bug-repro.spec.ts`
+- `<reference-repo>/apps/legacy-app/src/analysis/analysis.service.ts`
+- `<reference-repo>/apps/legacy-app/src/shared/database/database.service.ts`
+- `<reference-repo>/apps/legacy-app/test/bug-repro.spec.ts`
 
 ### Commands run
 - `pnpm install`
@@ -549,7 +487,7 @@ Replaced the placeholder console with a Tailwind-styled server-rendered HTML she
 User asked to record the console API JSON for the job created through the running `/api/console` page before continuing review.
 
 ### AI action
-Fetched the customer-facing console API contract for job `2d0510ba-ecf4-41c2-b592-7e8f0e8405e6` and recorded that it returns queued status, separate official usage and payable prepaid debit labels, reviewed AI result summary, and retry idempotency key.
+Fetched the customer-facing console API contract for job `2d0510ba-ecf4-41c2-b592-7e8f0e8405e6` and recorded the then-current queued-job response.
 
 ### Files inspected
 - `solutions/ai-collaboration-log.md`
@@ -568,6 +506,8 @@ Fetched the customer-facing console API contract for job `2d0510ba-ecf4-41c2-b59
 - This evidence covers the queued job path only; other states remain covered by contract tests rather than a live worker-driven UI flow.
 
 ### Evidence
+
+Superseded by the later WebGPT review fix: queued jobs now return a safe reviewed-result placeholder and include guidance-only `retry.recommendation`. The final evidence is recorded in `solutions/test-evidence.md`.
 
 ```json
 {
@@ -630,3 +570,138 @@ Cleared stale console values when a selected job fails to load, aligned missing-
 
 ### Remaining risks
 - Browser automation could not type into the job id field due to a local clipboard integration issue, so stale-state behavior is covered by HTML/unit tests and API curl evidence rather than a completed automated browser form entry.
+
+## 2026-06-19 21:17 CST — Review uncommitted console/API changes
+
+### User prompt / intent
+Review the current staged, unstaged, and untracked changes and provide concise actionable feedback in Markdown.
+
+### AI action
+Inspected git status, source diffs, new tests, solution document updates, relevant challenge prompts, and API/frontend compatibility context. Ran the legacy-app Jest suite and submission verifier. Identified one actionable compatibility concern in the console rendering of the newly added retry recommendation field.
+
+### Files inspected
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `apps/legacy-app/src/analysis/analysis.controller.ts`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/src/analysis/analysis.service.ts`
+- `apps/worker-service/src/processors/analysis.processor.ts`
+- `apps/legacy-app/test/analysis-contract.spec.ts`
+- `apps/legacy-app/test/analysis-controller.spec.ts`
+- `apps/legacy-app/test/console-html.spec.ts`
+- `packages/shared-types/src/types.ts`
+- `docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
+- `docs/CHALLENGE_RELEASE_INTERRUPTION.md`
+- `solutions/decision-log.md`
+- `solutions/test-evidence.md`
+- `STYLE.md`
+- `scripts/verify-submission.ts`
+
+### Commands run
+- `git status --short`
+- `git diff --stat`
+- `git diff --cached --stat`
+- `ls -la solutions && test -f solutions/ai-collaboration-log.md && sed -n '1,120p' solutions/ai-collaboration-log.md || true`
+- `git diff -- apps/legacy-app/src/analysis/analysis-contract.ts apps/legacy-app/src/analysis/analysis.controller.ts apps/legacy-app/src/console/console.controller.ts packages/shared-types/src/types.ts`
+- `git diff -- apps/legacy-app/test/analysis-contract.spec.ts apps/legacy-app/test/console-html.spec.ts solutions/decision-log.md solutions/test-evidence.md`
+- `sed -n '1,260p' apps/legacy-app/test/analysis-controller.spec.ts`
+- `sed -n '1,260p' STYLE.md && sed -n '1,220p' scripts/verify-submission.ts && sed -n '1,220p' package.json`
+- `nl -ba apps/legacy-app/src/console/console.controller.ts | sed -n '1,380p'`
+- `nl -ba apps/legacy-app/src/analysis/analysis.controller.ts | sed -n '1,180p'`
+- `nl -ba apps/legacy-app/src/analysis/analysis-contract.ts | sed -n '1,180p'`
+- `rg -n "AnalysisJobApiResponse|retry\\.recommendation|retry:|AnalysisApiErrorResponse|DEFAULT_SOURCE_DATA_URL|dataUrl" -S apps packages docs solutions | head -n 200`
+- `nl -ba apps/legacy-app/src/analysis/analysis.service.ts | sed -n '1,160p'`
+- `nl -ba apps/worker-service/src/processors/analysis.processor.ts | sed -n '1,180p'`
+- `nl -ba packages/shared-types/src/types.ts | sed -n '1,150p'`
+- `rg -n "AnalysisJobApiResponse|toConsoleAnalysisJob|recommendation" -S --glob '!node_modules' --glob '!dist'`
+- `rg -n "setGlobalPrefix|api/analysis|Controller\\('analysis'|start:|jest|test" apps/legacy-app -S && rg --files apps/legacy-app | sed -n '1,120p'`
+- `pnpm --filter legacy-app test -- --runInBand`
+- `pnpm run verify:submission`
+- `sed -n '1,220p' docs/CHALLENGE_FULLSTACK_AI_WORKFLOW.md`
+- `sed -n '1,220p' docs/CHALLENGE_RELEASE_INTERRUPTION.md`
+- `sed -n '1,140p' apps/legacy-app/src/main.ts && sed -n '1,120p' apps/legacy-app/src/app.module.ts && sed -n '1,120p' apps/legacy-app/src/console/console.module.ts`
+- `date '+%Y-%m-%d %H:%M %Z'`
+
+### Assumptions
+- This is a review-only request, so no source changes were made beyond the mandatory collaboration log entry.
+- Because the challenge emphasizes interrupted rollout and frontend/API compatibility, additive API fields should be rendered defensively by the console.
+- Current untracked files are user changes and should be reviewed but not altered.
+
+### Human corrections / decisions
+- Human requested review of uncommitted changes; no human correction was provided during this step.
+
+### Remaining risks
+- The review did not start the local Nest server or run browser-level UI checks.
+- The identified issue is based on rollout compatibility expectations rather than a failing unit test.
+
+## 2026-06-19 22:03 CST — Address WebGPT FullStack review findings
+
+### User prompt / intent
+Human asked whether the WebGPT review findings could be fixed in one pass and wanted the issues addressed together.
+
+### AI action
+Gated customer-facing reviewed results by job status, normalized provider-variant interest values, made the console UI tolerate older API responses that omit nested `usage`, `reviewedResult`, or `retry` fields, clarified guidance-only retry semantics, replaced misleading empty cost values, rendered source data as a source reference instead of a full URL, refreshed test evidence, and marked older queued-job evidence as superseded.
+
+### Files inspected
+- `repomix-output/1.md`
+- `apps/legacy-app/src/analysis/analysis-contract.ts`
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/test/analysis-contract.spec.ts`
+- `apps/legacy-app/test/console-html.spec.ts`
+- `solutions/spec.md`
+- `solutions/part1-billing-semantics.md`
+- `solutions/decision-log.md`
+- `solutions/test-evidence.md`
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `pnpm --filter legacy-app test -- --runInBand`
+- `pnpm run build`
+- `pnpm run verify:submission`
+- `curl -sS http://localhost:3000/api/analysis/ec487198-54d5-4d89-ae76-374d08859bc1/console`
+- `curl -sS http://localhost:3000/api/console`
+- `rg -n "retry|reviewed|sourceDataUrl|20:34|21:33|/Users/david|No reviewed|Age range" solutions/spec.md solutions/part1-billing-semantics.md solutions/ai-collaboration-log.md solutions/test-evidence.md solutions/decision-log.md apps/legacy-app/src/analysis/analysis-contract.ts apps/legacy-app/src/console/console.controller.ts apps/legacy-app/test/analysis-contract.spec.ts apps/legacy-app/test/console-html.spec.ts`
+- `git diff -- apps/legacy-app/src/analysis/analysis-contract.ts apps/legacy-app/src/console/console.controller.ts apps/legacy-app/test/analysis-contract.spec.ts apps/legacy-app/test/console-html.spec.ts solutions/spec.md solutions/part1-billing-semantics.md solutions/decision-log.md solutions/test-evidence.md solutions/ai-collaboration-log.md`
+
+### Assumptions
+- The focused FullStack slice should harden the customer-facing console contract without adding a real retry execution path, ledger mutation, provider routing change, or broad worker rewrite.
+- `AnalysisJob.status` is the source of truth for whether demographics can be presented as reviewed customer-visible insight.
+- The console API error shape remains focused on the customer-facing console endpoint; unrelated legacy validation/provider paths are out of scope unless the challenge scope expands.
+
+### Human corrections / decisions
+- Human accepted WebGPT's review as useful and asked to fix the issues together.
+
+### Remaining risks
+- `repomix-output/` contains review handoff artifacts and may need regeneration before another external review, because the code and evidence have changed after the previous package was created.
+
+## 2026-06-19 22:12 CST — Generalize console API compatibility handling
+
+### User prompt / intent
+Human observed that multiple review passes were finding frontend/backend version mismatch issues and asked to solve that class of problem more clearly instead of adding one-off field fallbacks.
+
+### AI action
+Refactored `normalizeConsoleJob()` into a compatibility adapter that turns raw API responses into a stable UI view model. Changed missing `retry.canRetry` from implicit `false` to `Unknown`, kept explicit API booleans as `Yes`/`No`, moved money/source/retry/result display strings into the adapter, and documented the compatibility decision.
+
+### Files inspected
+- `apps/legacy-app/src/console/console.controller.ts`
+- `apps/legacy-app/test/console-html.spec.ts`
+- `solutions/decision-log.md`
+- `solutions/test-evidence.md`
+- `solutions/ai-collaboration-log.md`
+
+### Commands run
+- `nl -ba apps/legacy-app/src/console/console.controller.ts | sed -n '210,370p'`
+- `nl -ba apps/legacy-app/test/console-html.spec.ts | sed -n '1,90p'`
+- `tail -n 90 solutions/ai-collaboration-log.md && tail -n 40 solutions/decision-log.md`
+- `pnpm --filter legacy-app test -- --runInBand`
+- `pnpm run build`
+- `pnpm run verify:submission`
+
+### Assumptions
+- Missing fields from an older API response are unknown, not negative business facts.
+- The UI should not infer retry eligibility from status alone because retry safety also depends on idempotency and a real retry execution path.
+
+### Human corrections / decisions
+- Human agreed that repeated review findings about frontend/backend mismatch should be addressed through a more general compatibility approach and recorded in the collaboration log.
+
+### Remaining risks
+- The compatibility adapter is still embedded in the server-rendered console HTML; extracting it into a separately testable frontend module would be cleaner if the console grows beyond this challenge slice.

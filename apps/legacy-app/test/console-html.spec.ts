@@ -13,6 +13,9 @@ describe('AI workflow console HTML', () => {
         expect(html).toContain('Reviewed AI result');
         expect(html).toContain('Retry / failure handling');
         expect(html).toContain('Retry guidance');
+        expect(html).toContain('function formatSourceReference(value)');
+        expect(html).toContain('sourceReferenceText: formatSourceReference(sourceDataUrl)');
+        expect(html).toContain('elements.source.textContent = job.sourceReferenceText');
         expect(html).toContain('aria-live="polite"');
     });
 
@@ -28,12 +31,20 @@ describe('AI workflow console HTML', () => {
         expect(html).not.toContain('https://uploads.example.com/acme-team/qbr-analysis.csv');
     });
 
-    it('falls back when older console API responses omit retry guidance', () => {
+    it('falls back when older console API responses omit nested fields', () => {
         const html = renderConsoleHtml();
 
+        expect(html).toContain('function normalizeConsoleJob(data)');
+        expect(html).toContain('const usage = data.usage || {}');
+        expect(html).toContain('const reviewedResult = data.reviewedResult || {}');
+        expect(html).toContain('const retry = data.retry || {}');
+        expect(html).toContain('function formatRetryAvailability(canRetry)');
+        expect(html).toContain("return 'Unknown'");
+        expect(html).toContain('availabilityText: formatRetryAvailability(retry.canRetry)');
+        expect(html).toContain('elements.retryAvailable.textContent = job.retry.availabilityText');
         expect(html).toContain('defaultRetryRecommendation');
         expect(html).toContain('Retry guidance is unavailable for this API version');
-        expect(html).toContain('data.retry.recommendation || defaultRetryRecommendation');
+        expect(html).toContain('retry.recommendation || defaultRetryRecommendation');
     });
 
     it('clears stale job values when a selected job cannot be loaded', () => {
@@ -41,7 +52,8 @@ describe('AI workflow console HTML', () => {
 
         expect(html).toContain('function resetJobDetails()');
         expect(html).toContain("elements.jobId.textContent = 'Not loaded'");
-        expect(html).toContain("elements.officialValue.textContent = '$0.00'");
+        expect(html).toContain("elements.officialValue.textContent = 'Not loaded'");
+        expect(html).not.toContain("elements.officialValue.textContent = '$0.00'");
         expect(html).toContain('resetJobDetails();');
         expect(html).toContain("setNotice(await readErrorMessage(response, 'Analysis job could not be loaded.'), 'error')");
     });
